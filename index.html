@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Amogus site</title>
+  <style>
+    body { margin:0; background:#000; font-family:sans-serif; color:#fff; }
+    .text { font-size:150%; color:#ff0000; font-family: Impact, sans-serif; }
+    .button { font-size:120%; font-family: Sans-serif; height:60px; width:250px; display:block; margin:20px auto; cursor:pointer; }
+    .bg { position: absolute; height:100%; width:100%; z-index:-1; }
+    .main { width:100%; height:100%; position:relative; z-index:1; text-align:center; padding-top:30px; }
+    canvas { display:block; margin:0 auto; position:absolute; left:50%; transform:translateX(-50%); z-index:0; }
+    #clickButton { font-size:20px; padding:10px 20px; transition: opacity 0.4s ease; background:#2d9cdb; color:#000; border:none; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <img class="bg" src="img/img_bg.png" alt="sus" />
+  <div class="main">
+    <h4 class="text">Вот ты и пришел сюда, путник</h4>
+
+     <div class="text" id="onlineCounter" style="font-size:22px; font-weight:bold;">Загружаем данные...</div>
+     <div class="text" id="onlineRecord" style="font-size:20px; font-weight:bold; margin-top:5px;">Загружаем рекорд...</div>
+
+    <h1 class="text">Вот вам погода в Берлине</h1>
+    <div id="weather" class="text">Загрузка...</div>
+
+     <button class="button" onclick="window.location.href='project.html';">Игра жизнь</button>
+     <button class="button" onclick="window.location.href='project2.html';">Калькулятор</button>
+     <button class="button" onclick="window.location.href='chat.html';">Amogus Чат</button>
+
+
+    <div>
+      <button class="button" id="clickButton">Нажми меня!</button>
+    </div>
+    <div id="brokenMessage" style="font-size:22px; font-weight:bold; color:red; display:none; margin-top:10px;">
+      Читер... Ты ее сломал!
+    </div>
+
+    <div class="text" id="clickCounter" style="font-size:22px; font-weight:bold; margin-top:10px;">Загрузка глобального счётчика...</div>
+
+    <div class="text" id="localClickCounter" style="font-size:20px; font-weight:bold; margin-top:5px;">Загрузка локального счётчика...</div>
+        <div class="text">Это таймер:)</div>
+        <div class="text" id ="timer"></div>
+            <button id="stopBtn">Пропустить (20.67$)</button>
+  </div>
+
+  <canvas id="canvas" width="1000" height="1000"></canvas>
+
+  <script>
+    // Кружочек
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let center = { x: canvas.width / 2, y: canvas.height / 2 };
+    const bigCircle = { radius: 30 };
+    const orbitRadius = 80;
+    const smallCircles = 8;
+    let angle = 0, hue = 0, frameCount = 0;
+    let dx = (Math.random()*20-10), dy = (Math.random()*20-10);
+
+    function drawHeart(ctx, x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-size/2, -size/2, -size, size/3, 0, size);
+      ctx.bezierCurveTo(size, size/3, size/2, -size/2, 0, 0);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+    function drawBigCircle() {
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, bigCircle.radius, 0, Math.PI*2);
+      ctx.fillStyle = "cyan"; ctx.fill(); ctx.closePath();
+      ctx.font = "16px Arial"; ctx.fillStyle = "black"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("санс ;)", center.x, center.y);
+    }
+    function drawOrbitingHearts() {
+      for (let i=0;i<smallCircles;i++){
+        let a = angle + (i*(2*Math.PI/smallCircles));
+        let x = center.x + orbitRadius*Math.cos(a);
+        let y = center.y + orbitRadius*Math.sin(a);
+        let color = `hsl(${(hue + i*30)%360},100%,60%)`;
+        drawHeart(ctx, x, y, 18, color);
+      }
+    }
+    function update(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawBigCircle(); drawOrbitingHearts();
+      angle += 0.03; hue=(hue+1)%360;
+      center.x += dx; center.y += dy;
+      if(center.x+orbitRadius>canvas.width||center.x-orbitRadius<0) dx*=-1;
+      if(center.y+orbitRadius>canvas.height||center.y-orbitRadius<0) dy*=-1;
+      frameCount++; if(frameCount%300===0){ dx=(Math.random()*20-10); dy=(Math.random()*20-10); }
+      requestAnimationFrame(update);
+    }
+    update();
+
+    // Погода
+    fetch("https://wttr.in/Berlin?format=j1")
+      .then(r=>r.json())
+      .then(data=>{
+        const current = data.current_condition[0];
+        document.getElementById("weather").innerHTML = `Температура: ${current.temp_C}°C<br>Состояние: ${current.weatherDesc[0].value}`;
+      }).catch(e=>{
+        console.warn("Ошибка погоды:", e);
+        document.getElementById("weather").innerText = "Не удалось загрузить погоду.";
+      });
+  </script>
+
+  <script type="module">
+    // Настройка сервера
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+    import {
+      getDatabase, ref, onValue, set, onDisconnect, serverTimestamp, runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCflPAyKpjItSYihp3itBXXbRJqyEvgHuI",
+      authDomain: "aboltuscounter.firebaseapp.com",
+      databaseURL: "https://aboltuscounter-default-rtdb.firebaseio.com",
+      projectId: "aboltuscounter",
+      storageBucket: "aboltuscounter.firebasestorage.app",
+      messagingSenderId: "17622372678",
+      appId: "1:17622372678:web:0964db6897ffc2e931d547",
+      measurementId: "G-Q4CH0SKTZ7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    // Если срочно нужно сбросить
+    /*if (!localStorage.getItem("dbResetDone")) {
+      console.log("Выполняю разовый сброс базы (раскомментируй после использования).");
+      set(ref(db), { online: {}, clicks: { globalCount: 0 }, onlineRecord: 0 })
+        .then(()=>{ localStorage.setItem("dbResetDone","true"); })
+        .catch(e=>console.error("Ошибка сброса:", e));
+    }*/
+// Сброс кликов, так нужно
+const REQUIRED_LOCAL_VERSION = 2;
+const currentVersion = localStorage.getItem("localVersion");
+
+if (currentVersion != REQUIRED_LOCAL_VERSION) {
+    console.log("Выполняю разовый сброс локальных кликов!");
+    localStorage.removeItem("localClicks");
+    localStorage.setItem("localVersion", REQUIRED_LOCAL_VERSION);
+}
+
+
+    // Регистрация пользователей
+    const uid = "user_" + Math.random().toString(36).substr(2, 9);
+    const userRef = ref(db, "online/" + uid);
+    set(userRef, { active: true, timestamp: serverTimestamp() })
+      .catch(e=>console.error("Ошибка set userRef:", e));
+    onDisconnect(userRef).remove().catch(()=>{});
+
+    const onlineRef = ref(db, "online");
+    const onlineEl = document.getElementById("onlineCounter");
+    onValue(onlineRef, snap => {
+      const count = snap.size || 0;
+      onlineEl.innerText = "Сейчас онлайн: " + count + " человек";
+    });
+
+    // Рекорд онлайна
+    const recordRef = ref(db, "onlineRecord");
+    const recordEl = document.getElementById("onlineRecord");
+    onValue(recordRef, snap => {
+      recordEl.innerText = "Рекорд онлайна: " + (snap.val() || 0);
+    });
+
+    // Обновление рекорда
+    onValue(onlineRef, snap => {
+      const current = snap.size || 0;
+      runTransaction(recordRef, old => { if (!old || current > old) return current; return old; })
+        .catch(e=>console.warn("Ошибка транзакции рекорда:", e));
+    });
+
+    // Глобальный счётчик кликов
+    const clickRef = ref(db, "clicks/globalCount");
+    const clickCounterEl = document.getElementById("clickCounter");
+
+    onValue(clickRef, snap => {
+      clickCounterEl.innerText = "Глобально кликов: " + (snap.val() || 0);
+    });
+
+    // Локальный счётчик кликов
+    const localClickEl = document.getElementById("localClickCounter");
+    let localCount = parseInt(localStorage.getItem("localClicks") || "0", 10);
+    localClickEl.innerText = "Ваши клики: " + localCount;
+
+    // Тыкалка и античит
+    const btn = document.getElementById("clickButton");
+    const msg = document.getElementById("brokenMessage");
+
+    if (localStorage.getItem("buttonDestroyed") === "true") {
+      btn.style.display = "none";
+      msg.style.display = "block";
+    }
+
+    let lastClick = 0;
+    let overload = 0;
+
+    btn.addEventListener("click", () => {
+      const now = performance.now();
+      const diff = now - lastClick;
+
+    // Улучшение кнопки СЮДА!
+
+      runTransaction(clickRef, current => (current || 0) + 1)
+        .catch(e=>console.error("Ошибка runTransaction:", e));
+
+      localCount++;
+      localStorage.setItem("localClicks", localCount);
+      localClickEl.innerText = "Ваши клики: " + localCount;
+
+      // Сам античит
+      if (diff < 70) {
+        overload++;
+        console.log("Сверхбыстрый клик:", overload);
+      }
+
+      if (overload >= 5) {
+        btn.style.opacity = "0";
+        btn.style.pointerEvents = "none";
+        setTimeout(() => {
+          btn.style.display = "none";
+          msg.style.display = "block";
+          localStorage.setItem("buttonDestroyed", "true");
+        }, 400);
+      }
+
+      lastClick = now;
+    });
+
+    console.log("Firebase и логика инициализированы. UID:", uid);
+  </script>
+
+<script>
+  let time = 3 * 24 * 60 * 60; // 3 дня
+  let direction = -1;         // к нулю
+  let speed = 1;
+  let acceleration = 1.1;   // бесконечный рост
+
+  const timerEl = document.getElementById("timer");
+
+  function format(sec) {
+    const sign = sec < 0 ? "-" : "";
+    sec = Math.abs(Math.floor(sec));
+
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+
+    return `${sign}${d}д ${h}ч ${m}м ${s}с`;
+  }
+
+  setInterval(() => {
+    if (document.hasFocus()) {
+      speed *= acceleration;
+    }
+
+    time += direction * speed;
+
+    if (time <= 0 && direction === -1) {
+      direction = 1; // идём назад навсегда
+    }
+
+    timerEl.textContent = format(time);
+  }, 1000);
+
+  const btn = document.getElementById("stopBtn");
+
+  // защита: если кнопки нет — ничего не делаем
+  if (btn) {
+    // убедимся, что кнопка абсолютна, чтобы left/top работали
+    btn.style.position = btn.style.position || "absolute";
+
+    // кнопка убегает
+    btn.addEventListener("mouseenter", () => {
+      const x = Math.random() * (window.innerWidth - btn.offsetWidth);
+      const y = Math.random() * (window.innerHeight - btn.offsetHeight);
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+    });
+
+    // если всё-таки нажали
+    btn.addEventListener("click", () => {
+      speed *= 10;
+      // небольшая визуальная обратная связь
+      btn.textContent = "ПОЗДНО";
+    });
+  }
+</script>
+
+
+</body>
+</html>

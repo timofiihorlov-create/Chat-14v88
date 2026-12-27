@@ -4500,5 +4500,48 @@ class House {
             new ChatUI();
         });
     </script>
+    <script>
+    // Жест «назад»: закрывает верхнее окно или чат, а не всё приложение
+    (() => {
+        const $ = (id) => document.getElementById(id);
+        const shown = (el) => !!el.style.display && el.style.display !== 'none';
+        const press = (id) => () => $(id).click();
+        const outside = () => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        // что сейчас открыто, самое верхнее — первым
+        function layers() {
+            const list = [];
+            if (shown($('dialog'))) list.push(press('dialog-cancel'));
+            if (shown($('emoji-picker')) || shown($('message-menu'))) list.push(outside);
+            const buttons = { 'call-overlay': 'call-min' };
+            [...document.querySelectorAll('.profile-overlay')].reverse()
+                .filter(el => el.id !== 'dialog' && shown(el))
+                .forEach(el => list.push(() => {
+                    const close = buttons[el.id] && $(buttons[el.id]);
+                    if (close) close.click();
+                    else el.style.display = 'none';
+                }));
+            if (shown($('settings'))) list.push(press('settings-close'));
+            if (shown($('big-map'))) list.push(press('map-close'));
+            const inHouse = shown($('house-overlay'));
+            const houseChat = document.body.classList.contains('house-chat');
+            const conversation = $('chat-body').classList.contains('open') && shown($('chat-page')) &&
+                (houseChat || (!inHouse && window.matchMedia('(max-width: 700px)').matches));
+            if (conversation) list.push(() => $('chat-body').classList.remove('open'));
+            if (houseChat) list.push(press('house-chat-close'));
+            if (inHouse) list.push(press('house-exit'));
+            return list;
+        }
+        const depth = () => history.state?.depth || 0;
+        // записи в истории добавляются только после нажатий: иначе браузер их пропускает
+        document.addEventListener('click', () => setTimeout(() => {
+            for (let i = depth(); i < layers().length; i++) history.pushState({ depth: i + 1 }, '');
+        }, 50), true);
+        window.addEventListener('popstate', () => {
+            const top = layers()[0];
+            if (top) top();
+            else history.back();
+        });
+    })();
+    </script>
 </body>
 </html>

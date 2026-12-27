@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Проверка TURN</title>
+<style>body{font-family:sans-serif;background:#121624;color:#eef1f8;padding:16px;max-width:600px;margin:auto}textarea{width:100%;height:200px;box-sizing:border-box}button{font-size:18px;padding:12px 24px;margin:12px 0}pre{white-space:pre-wrap}</style></head><body>
+<h2>Проверка TURN-сервера</h2>
+<p>Ниже настройки из чата. Чтобы проверить новые, замените всё на блок из Metered.</p>
+<textarea id="ice">[
+            { urls: ['stun:stun.relay.metered.ca:80', 'stun:stun.l.google.com:19302'] },
+            { urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'],
+              username: '373e9b63f2d1604b0af6eee5', credential: 'm28Beb9/XdLh/tPK' }
+        ]</textarea>
+<button id="run">Проверить</button><pre id="out"></pre>
+<script>
+document.getElementById('run').onclick = async () => {
+    const out = document.getElementById('out');
+    out.textContent = 'Проверяю, подождите 15 секунд...';
+    try {
+        let text = document.getElementById('ice').value.trim();
+        text = text.slice(text.indexOf('['), text.lastIndexOf(']') + 1);
+        const servers = new Function('return ' + text)();
+        const pc = new RTCPeerConnection({ iceServers: servers, iceTransportPolicy: 'relay' });
+        let relay = 0;
+        const errors = new Set();
+        pc.onicecandidate = (e) => { if (e.candidate && e.candidate.candidate.includes('relay')) relay++; };
+        pc.onicecandidateerror = (e) => errors.add(e.errorCode + ' ' + e.errorText + ' (' + e.url + ')');
+        pc.createDataChannel('test');
+        await pc.setLocalDescription(await pc.createOffer());
+        setTimeout(() => {
+            pc.close();
+            out.textContent = (relay ? '✅ TURN работает, адресов: ' + relay : '❌ TURN не отвечает') +
+                (errors.size ? '\n\nОшибки:\n' + [...errors].join('\n') : '');
+        }, 15000);
+    } catch (error) {
+        out.textContent = 'Не получилось прочитать настройки: ' + error.message;
+    }
+};
+</script></body></html>

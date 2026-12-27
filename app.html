@@ -189,6 +189,10 @@
         #settings { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
         #settings input[type=range] { display: block; width: 100%; margin-top: 6px; touch-action: auto; }
         #dialog { z-index: 40; }
+        .emoji-bar .emoji-btn { min-width: 0; flex: 1 0 32px; max-width: 42px; padding: 2px 0; }
+        .emoji-more { color: var(--muted); font-size: 13px !important; }
+        #emoji-picker { position: fixed; z-index: 30; width: min(360px, calc(100% - 16px)); grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 8px; overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+        #emoji-picker .emoji-btn { min-width: 0; height: 40px; font-size: 24px; }
     </style>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121624">
@@ -389,6 +393,7 @@
             </div>
         </div>
     </div>
+    <div id="emoji-picker" style="display: none;"></div>
     <div id="message-menu" class="message-menu" style="display: none;"></div>
 
     <div id="accounts-overlay" class="profile-overlay" style="display: none;">
@@ -650,9 +655,10 @@
                     if (e.key === 'Enter') this.sendMessage();
                 });
                 this.logoutBtn.addEventListener('click', () => this.handleLogout());
-                document.querySelectorAll('.emoji-btn').forEach(button => {
-                    button.addEventListener('click', () => this.addEmoji(button));
-                });
+                setupEmoji([
+                    ...[...document.querySelectorAll('.emoji-bar')].map(bar => [bar, (emoji) => this.addEmoji(bar, emoji)]),
+                    [$('house-emojis'), (emoji) => { this.house.react(emoji); }]
+                ]);
                 document.addEventListener('pointerdown', (e) => {
                     if (!this.messageMenu.contains(e.target)) this.closeMenu();
                 });
@@ -1463,15 +1469,14 @@
             }
             
             // Вставляет эмодзи туда, где стоит курсор
-            addEmoji(button) {
-                const input = document.getElementById(button.parentElement.dataset.target);
-                const emoji = button.textContent;
+            addEmoji(bar, emoji) {
+                const input = document.getElementById(bar.dataset.target);
+                if (input.disabled) return;
                 const start = input.selectionStart ?? input.value.length;
                 const end = input.selectionEnd ?? input.value.length;
                 const maxLength = input === this.profileName ? 30 : 1000;
                 if (input.value.length - (end - start) + emoji.length > maxLength) return;
                 input.setRangeText(emoji, start, end, 'end');
-                input.focus();
             }
             
             showHeader() {
@@ -3156,6 +3161,73 @@
         const notify = (text) => showDialog(text, { ok: 'Понятно', cancel: '' });
         
         
+// ---- Эмодзи: ряд недавних и большой список по стрелке ----
+        const EMOJI = ('😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 ' +
+            '🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 ' +
+            '😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 ' +
+            '👍 👎 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 👋 👏 🙌 🫶 🤝 🙏 💪 👀 🗿 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 ❤️‍🔥 💯 💢 💥 💫 💤 ' +
+            '🔥 ✨ ⭐ 🎉 🎊 🎁 🎄 🎅 ⛄ ❄️ 🎮 🏆 🚀 🍕 🍔 🍿 ☕ 🐱 🐶 🌚 🌝 ✅ ❌ ❓ ❗').split(' ');
+        function recentEmoji() {
+            const start = ['😂', '🤣', '💀', '😭', '❤️', '🔥', '👍', '😎'];
+            try {
+                const saved = JSON.parse(localStorage.getItem('recentEmoji')) || [];
+                return [...new Set([...saved, ...start])].slice(0, 8);
+            } catch (error) {
+                return start;
+            }
+        }
+        // bars: [элемент ряда, что делать с выбранным эмодзи]
+        function setupEmoji(bars) {
+            const picker = document.getElementById('emoji-picker');
+            let current = null;
+            const close = () => { picker.style.display = 'none'; current = null; };
+            const make = (label, action) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'emoji-btn';
+                button.textContent = label;
+                // поле ввода не теряет курсор
+                button.addEventListener('mousedown', (e) => e.preventDefault());
+                button.addEventListener('click', action);
+                return button;
+            };
+            const choose = (emoji, pick) => {
+                try {
+                    localStorage.setItem('recentEmoji', JSON.stringify([emoji, ...recentEmoji().filter(e => e !== emoji)].slice(0, 8)));
+                } catch (error) {
+                    console.warn(error);
+                }
+                pick(emoji);
+            };
+            const render = () => bars.forEach(([bar, pick]) => {
+                bar.innerHTML = '';
+                recentEmoji().forEach(emoji => bar.appendChild(make(emoji, () => { choose(emoji, pick); close(); render(); })));
+                const arrow = make('▲', () => {
+                    if (current === bar) return close();
+                    current = bar;
+                    picker.style.display = 'grid';
+                    const place = bar.getBoundingClientRect();
+                    picker.style.bottom = `${Math.max(8, Math.min(window.innerHeight - place.top + 6, window.innerHeight - 180))}px`;
+                    picker.style.maxHeight = `${Math.max(160, Math.min(320, place.top - 16))}px`;
+                    picker.style.left = `${Math.max(8, Math.min(place.left, window.innerWidth - picker.offsetWidth - 8))}px`;
+                });
+                arrow.classList.add('emoji-more');
+                bar.appendChild(arrow);
+            });
+            EMOJI.forEach(emoji => picker.appendChild(make(emoji, () => {
+                const bar = bars.find(([element]) => element === current);
+                if (bar) choose(emoji, bar[1]);
+                render();
+                // реакция в доме одна, а в текст можно добавить несколько подряд
+                if (current?.id === 'house-emojis') close();
+            })));
+            document.addEventListener('pointerdown', (e) => {
+                if (current && !picker.contains(e.target) && !current.contains(e.target)) close();
+            });
+            render();
+        }
+        
+        
 class House {
             constructor(ui) {
                 this.ui = ui;
@@ -3192,11 +3264,7 @@ class House {
                     const box = $('house-emojis');
                     box.style.display = box.style.display === 'none' ? 'flex' : 'none';
                 });
-                ['👋','😂','🤣','💀','😭','❤️','🔥','👍','😎','😡','🎄','🎁'].forEach(emoji => {
-                    const button = ui.makeElement('button', '', emoji);
-                    button.addEventListener('click', () => this.react(emoji));
-                    $('house-emojis').appendChild(button);
-                });
+                
                 this.homes = new Map();
                 const moves = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
                 window.addEventListener('keydown', (e) => {

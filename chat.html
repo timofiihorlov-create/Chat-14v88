@@ -193,6 +193,14 @@
         .emoji-more { color: var(--muted); font-size: 13px !important; }
         #emoji-picker { position: fixed; z-index: 30; width: min(360px, calc(100% - 16px)); grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 8px; overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
         #emoji-picker .emoji-btn { min-width: 0; height: 40px; font-size: 24px; }
+        .donate-btn { min-height: 32px; padding: 4px 12px; font-size: 13px; background: #ffd21f; color: #2b2100; flex-shrink: 0; }
+        .donate-header { position: relative; }
+        .donate-back { position: absolute; left: 8px; top: 8px; width: 42px; height: 42px; border: none; background: none; font-size: 24px; cursor: pointer; }
+        .donate-text { text-align: center; line-height: 1.45; }
+        .donate-address { width: 100%; margin-bottom: 10px; padding: 14px; border: 2px dashed #ffd21f; border-radius: 14px; background: var(--hull); font-family: monospace; font-size: 15px; word-break: break-all; cursor: pointer; user-select: text; }
+.site-link { white-space: nowrap; flex-shrink: 0; }
+        body.house-chat .donate-btn { display: none; }
+        @media (max-width: 420px) { .chat-header .user-info { gap: 6px; } .donate-btn { padding: 4px 8px; font-size: 12px; } }
     </style>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121624">
@@ -272,6 +280,7 @@
                             <span id="user-avatar" class="user-avatar"></span>
                             <span id="current-user"></span>
                         </button>
+                        <button id="donate-btn" class="btn donate-btn">Пожертвовать</button>
                         <div class="account-actions">
                             <button id="switch-btn" class="btn">Сменить аккаунт</button>
                             <button id="logout-btn" class="btn btn-danger">Выйти</button>
@@ -395,6 +404,19 @@
         </div>
     </div>
     <div id="emoji-picker" style="display: none;"></div>
+    <div id="donate-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header donate-header">
+                <button id="donate-back" class="donate-back" title="Назад">←</button>
+                <h2>Пожертвовать</h2>
+            </div>
+            <div class="auth-body">
+                <p class="donate-text">Пожертвовать разрабу на Клод про в USDT TON. Спасибо!</p>
+                <button id="donate-address" class="donate-address" title="Нажмите, чтобы скопировать">UQBSBp0EB5jH7T5pXIkJkCaQ8MqizvX_0XYHKoyYuf2o36Dv</button>
+                <div id="donate-note" class="profile-username">Нажмите на адрес, чтобы скопировать</div>
+            </div>
+        </div>
+    </div>
     <div id="message-menu" class="message-menu" style="display: none;"></div>
 
     <div id="accounts-overlay" class="profile-overlay" style="display: none;">
@@ -696,6 +718,20 @@
                 $('person-close').addEventListener('click', () => $('person-overlay').style.display = 'none');
                 $('gs-close').addEventListener('click', () => $('gs-overlay').style.display = 'none');
                 $('gs-channel').addEventListener('change', () => this.renderGroupSettings());
+                $('donate-btn').addEventListener('click', () => {
+                    $('donate-note').textContent = 'Нажмите на адрес, чтобы скопировать';
+                    $('donate-overlay').style.display = 'flex';
+                });
+                $('donate-back').addEventListener('click', () => $('donate-overlay').style.display = 'none');
+                $('donate-address').addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText($('donate-address').textContent);
+                        $('donate-note').textContent = 'Скопировано ✓';
+                    } catch (error) {
+                        getSelection().selectAllChildren($('donate-address'));
+                        $('donate-note').textContent = 'Скопируйте выделенный адрес вручную';
+                    }
+                });
                 $('call-end').addEventListener('click', () => this.leaveSession());
                 $('call-mic').addEventListener('click', () => this.voiceCall?.toggleMic());
                 window.addEventListener('pagehide', () => this.leaveSession());
@@ -822,7 +858,7 @@
                 this.leaveSession();
                 this.house.leave();
                 $('incoming').style.display = $('invite-banner').style.display = $('person-overlay').style.display = 'none';
-                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay', 'gs-overlay'].forEach(id => $(id).style.display = 'none');
+                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay', 'gs-overlay', 'donate-overlay'].forEach(id => $(id).style.display = 'none');
                 this.state.currentUser = null;
                 this.messagesContainer.innerHTML = '';
                 this.chatList.innerHTML = '';
@@ -917,6 +953,7 @@
                 this.users = new Map();
                 this.usersKey = '';
                 this.globalMessages = [];
+                this.globalChannel = 'chat';
                 this.shownMessages = [];
                 this.globalReadAt = null;
                 this.showHeader();
@@ -945,7 +982,7 @@
                     const latest = query(messagesRef, orderBy('time'), limitToLast(200));
                     this.listeners.push(onSnapshot(latest, (snapshot) => {
                         this.globalMessages = this.readMessages(snapshot);
-                        if (!this.activeChat) this.showMessages(this.globalMessages);
+                        if (!this.activeChat && this.globalChannel === 'chat') this.showMessages(this.globalMessages);
                         this.renderList();
                         this.markRead();
                     }, (error) => this.showError(error)));
@@ -1542,10 +1579,11 @@
                     this.conversationName.appendChild(button);
                 }
                 this.renderChannels(group);
-                const media = !chat ? me.username === ADMIN
+                const media = !chat ? me.username === ADMIN || this.globalChannel === 'memes'
                     : true;
                 this.attachBtn.style.display = this.micBtn.style.display = media ? '' : 'none';
                 this.applyPerms();
+                if (!chat && me.username !== ADMIN) this.micBtn.style.display = 'none';
             }
             
             groupProfile(g) {
@@ -1561,7 +1599,9 @@
             
             // Владельцу и админам можно всё
             can(key, chat = this.activeChat) {
-                if (chat?.col !== 'groups') return true;
+                // в объявления пишет только админ
+                if (!chat) return this.globalChannel !== 'announcements' || this.state.currentUser.username === ADMIN;
+                if (chat.col !== 'groups') return true;
                 const group = this.groups.find(g => g.id === chat.id);
                 if (!group) return false;
                 return this.isManager(group) || this.permsOf(group, chat.channel)[key];
@@ -1936,9 +1976,28 @@
                 return !!group && (!!group.isChannel || !!group.channels?.length);
             }
             
+            globalRef(channel = this.globalChannel) {
+                return channel === 'chat' ? messagesRef : collection(db, channel);
+            }
+            
+            renderGlobalChannels(bar) {
+                bar.style.display = 'flex';
+                [['chat', '# чат'], ['announcements', '📢 объявления'], ['memes', '🖼️ мемы']].forEach(([id, label]) => {
+                    const button = this.makeElement('button', id === this.globalChannel ? 'channel-btn active' : 'channel-btn', label);
+                    button.addEventListener('click', () => this.openGlobal(id));
+                    bar.appendChild(button);
+                });
+            }
+            
+            openGlobal(channel) {
+                this.globalChannel = channel;
+                this.open(null);
+            }
+            
             renderChannels(group) {
                 const bar = $('channel-bar');
                 bar.innerHTML = '';
+                if (!this.activeChat) return this.renderGlobalChannels(bar);
                 const channels = (group?.channels || []).filter(c => this.seesChannel(group, c.id));
                 bar.style.display = this.isChannel(group) ? 'flex' : 'none';
                 if (!this.isChannel(group)) return;
@@ -2026,7 +2085,7 @@
             }
             
             openChat(uid) {
-                if (!uid) return this.open(null);
+                if (!uid) return this.openGlobal('chat');
                 const members = [this.state.currentUser.uid, uid].sort();
                 this.open({ id: members.join('_'), col: 'chats', members, otherId: uid });
             }
@@ -2042,8 +2101,13 @@
                 this.activeChat = chat;
                 this.showMessages([]);
                 this.chatBody.classList.add('open');
-                if (!chat) {
+                if (!chat && this.globalChannel === 'chat') {
                     this.showMessages(this.globalMessages);
+                } else if (!chat) {
+                    const channel = this.globalChannel;
+                    this.stopMessages = onSnapshot(query(collection(db, channel), orderBy('time'), limitToLast(200)), (snapshot) => {
+                        if (!this.activeChat && this.globalChannel === channel) this.showMessages(this.readMessages(snapshot));
+                    }, (error) => this.showError(error));
                 } else {
                     const latest = query(this.messagesOf(chat),
                         orderBy('time'), limitToLast(200));
@@ -2206,7 +2270,7 @@
                         updateDoc(doc(db, this.activeChat.col, chat.id), { [`unread.${me.uid}`]: 0 })
                             .catch((error) => this.showError(error));
                     }
-                } else if (this.globalUnread()) {
+                } else if (this.globalChannel === 'chat' && this.globalUnread()) {
                     const last = this.globalMessages[this.globalMessages.length - 1];
                     this.globalReadAt = last.stamp;
                     updateDoc(doc(db, 'users', me.uid), { globalReadAt: last.stamp })
@@ -2307,7 +2371,8 @@
             
             openAttachMenu() {
                 this.messageMenu.innerHTML = '';
-                [['Картинка', this.imageInput, 'photo'], ['Файл', this.fileInput, 'file']].filter(item => this.can(item[2])).forEach(([label, input]) => {
+                [['Картинка', this.imageInput, 'photo'], ['Файл', this.fileInput, 'file']].filter(item => this.can(item[2]) && (this.activeChat || item[2] === 'photo' ||
+                    this.state.currentUser.username === ADMIN)).forEach(([label, input]) => {
                     const button = this.makeElement('button', 'menu-btn', label);
                     button.addEventListener('click', () => {
                         this.closeMenu();
@@ -2327,7 +2392,8 @@
                 if (!file) return;
                 // Запоминаем чат: пока файл читается, пользователь может переключиться
                 const chat = this.activeChat;
-                if (!chat && this.state.currentUser.username !== ADMIN) return;
+                const channel = this.globalChannel;
+                if (!chat && this.state.currentUser.username !== ADMIN && !(channel === 'memes' && isImage)) return;
                 if (!isImage && file.size > 500 * 1024) {
                     notify('Файл слишком большой: максимум 500 КБ');
                     return;
@@ -2338,7 +2404,7 @@
                     this.post(chat, {
                         text: isImage ? '📷 Фото' : `📎 ${name}`,
                         file: { type: isImage ? 'image' : 'file', name: isImage ? 'photo.jpg' : name, data }
-                    });
+                    }, undefined, channel);
                 } catch (error) {
                     notify(isImage ? 'Не удалось открыть картинку, попробуйте JPG или PNG' : 'Не удалось прочитать файл');
                 }
@@ -2515,7 +2581,7 @@
                 const chat = this.activeChat;
                 if (!await ask('Удалить всю историю этого чата у всех участников?')) return;
                 try {
-                    await this.wipe(chat ? this.messagesOf(chat) : messagesRef);
+                    await this.wipe(chat ? this.messagesOf(chat) : this.globalRef());
                     if (chat && [...this.chats, ...this.groups].some(c => c.id === chat.id)) {
                         await this.updatePreview(chat);
                     }
@@ -2560,7 +2626,7 @@
                 });
             }
             
-            post(chat, content, onFail = () => {}) {
+            post(chat, content, onFail = () => {}, channel = this.globalChannel) {
                 if (!this.state.currentUser) return;
                 const right = content.file ? { image: 'photo', file: 'file', audio: 'voice' }[content.file.type] : 'write';
                 if (!this.can(right, chat) ||
@@ -2580,7 +2646,7 @@
                 };
                 
                 if (!chat) {
-                    setDoc(doc(messagesRef), message).catch(failed);
+                    setDoc(doc(this.globalRef(channel)), message).catch(failed);
                     return;
                 }
                 const me = this.state.currentUser.uid;

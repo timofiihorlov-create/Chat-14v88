@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Amogus Чат с паролями</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
+    <style>
+        :root {
+            --hull: #121624; --panel: #1b2133; --side: #171c2c; --raised: #28304a; --line: #323b57;
+            --text: #eef1f8; --muted: #9ea8c2; --primary: #8fd8ea; --primary-dark: #b9eaf5; --ink: #0d2430;
+            --danger: #d9434e; --success: #2a8c65; --light-gray: #28304a;
+            color-scheme: dark;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--text); font-family: 'Nunito', 'Segoe UI', sans-serif; background: radial-gradient(circle at 15% 0%, #273255, var(--hull) 60%) fixed; }
+        input, button { font-family: inherit; color: inherit; }
+        button, a, .chat-item { -webkit-tap-highlight-color: transparent; }
+        button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+        #chat-page { height: 100vh; height: 100dvh; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 18px; border: none; border-radius: 999px; background: var(--primary); color: var(--ink); font-size: 15px; font-weight: 800; text-decoration: none; cursor: pointer; transition: filter .15s, transform .1s; }
+        .btn:hover { filter: brightness(1.1); }
+        .btn:active { transform: scale(.96); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .chat-container, .auth-container { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.45); overflow: hidden; }
+        .chat-container { display: flex; flex-direction: column; height: 100%; }
+        .chat-header { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 18px; background: linear-gradient(90deg, var(--raised), #223552); border-bottom: 2px solid var(--primary); }
+        .chat-header h2 { font-size: 20px; white-space: nowrap; }
+        .user-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .profile-btn { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: none; background: none; font-size: 15px; cursor: pointer; }
+        #current-user { min-width: 0; max-width: 200px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .user-avatar, .avatar { flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; overflow: hidden; font-weight: 800; }
+        .user-avatar { width: 34px; height: 34px; background: var(--primary); color: var(--ink); }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .avatar { width: 40px; height: 40px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+        .account-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+        .account-actions .btn, .site-link, .role-btn, .dots-btn { min-height: 30px; padding: 3px 12px; font-size: 13px; }
+        .chat-body { flex: 1; display: flex; min-height: 0; }
+        .sidebar { display: flex; flex-direction: column; flex-shrink: 0; width: 320px; min-height: 0; background: var(--side); border-right: 1px solid var(--line); }
+        .search-input, .message-input, .form-control { min-height: 42px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--hull); font-size: 16px; }
+        .search-input { margin: 10px; }
+        .chat-list { flex: 1; min-height: 0; overflow-y: auto; }
+        .chat-item { display: flex; align-items: center; gap: 12px; margin: 2px 8px; padding: 9px 10px; border-radius: 16px; cursor: pointer; }
+        .chat-item:hover { background: #222941; }
+        .chat-item.active { background: var(--raised); box-shadow: inset 3px 0 0 var(--primary); }
+        .chat-item-text, .member-info { flex: 1; min-width: 0; }
+        .chat-item-name, .chat-item-last { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .chat-item-name { font-weight: 800; }
+        .chat-item-last, .list-note, .profile-username, .auth-switch { color: var(--muted); font-size: 14px; }
+        .list-note { padding: 10px 18px; }
+        .badge { flex-shrink: 0; min-width: 22px; padding: 2px 7px; border-radius: 11px; background: var(--danger); color: #fff; text-align: center; font-size: 12px; font-weight: 800; }
+        .create-group-btn { margin: 10px; }
+        .conversation { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .conversation-title { display: flex; flex-shrink: 0; align-items: center; gap: 8px; min-height: 54px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-weight: 800; }
+        #conversation-name { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+        #conversation-name > div { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .group-title { cursor: pointer; }
+        .back-btn { display: none; width: 40px; height: 40px; flex-shrink: 0; border: none; background: none; font-size: 22px; cursor: pointer; }
+        .channel-bar { display: flex; flex-shrink: 0; gap: 6px; padding: 6px 10px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+        .channel-btn { padding: 6px 12px; border: none; border-radius: 10px; background: none; white-space: nowrap; cursor: pointer; }
+        .channel-btn.active { background: var(--raised); font-weight: 800; }
+        .messages-container { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 16px; overflow-y: auto; overscroll-behavior: contain; background: var(--hull) radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 28px 28px; }
+        .message-row { display: flex; align-items: flex-end; gap: 8px; }
+        .message-row.own { flex-direction: row-reverse; }
+        .message-row .avatar { width: 32px; height: 32px; font-size: 14px; }
+        .message { min-width: 0; max-width: min(75%, 560px); padding: 9px 14px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; border-radius: 18px 18px 18px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        .message-user { background: var(--primary); color: var(--ink); border-radius: 18px 18px 4px 18px; }
+        .message-other { background: var(--raised); }
+        .message-sender { margin-bottom: 2px; font-size: 13px; font-weight: 800; }
+        .message-time { margin-top: 3px; text-align: right; font-size: 11px; opacity: .7; }
+        .tag { margin-left: 5px; font-size: 12px; font-weight: 400; opacity: .65; }
+        .admin-tag { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 5px; background: #fff; color: #0d6efd; font-size: 11px; font-weight: 800; }
+        .message-image { display: block; max-width: 100%; max-height: 300px; border-radius: 10px; }
+        .message-file { color: inherit; font-weight: 800; }
+        .message audio { display: block; width: 260px; max-width: 100%; height: 40px; }
+        .emoji-bar { display: flex; flex-shrink: 0; gap: 2px; overflow-x: auto; }
+        .emoji-btn { flex-shrink: 0; min-width: 38px; min-height: 34px; border: none; border-radius: 10px; background: none; font-size: 20px; cursor: pointer; }
+        .emoji-btn:hover, .menu-btn:hover { background: var(--raised); }
+        .conversation .emoji-bar { padding: 4px 10px 0; border-top: 1px solid var(--line); }
+        .message-input-container { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px 10px 10px; }
+        .message-input { flex: 1; width: 0; min-width: 0; }
+        .attach-btn, .mic-btn { width: 42px; flex-shrink: 0; padding: 0; font-size: 22px; }
+        .mic-btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .mic-btn.recording { background: var(--danger); }
+        .voice-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; }
+        .voice-bar audio { flex: 1; min-width: 200px; height: 40px; }
+        .auth-container { max-width: 420px; margin: 6vh auto; }
+        .auth-header { padding: 14px; text-align: center; background: var(--raised); border-bottom: 2px solid var(--primary); }
+        .auth-header h2 { margin: 0; }
+        .auth-body { padding: 20px; }
+        .auth-body > .btn { width: 100%; margin-bottom: 8px; }
+        .form-group { margin-bottom: 12px; }
+        .form-control { width: 100%; margin-bottom: 10px; }
+        .error { margin-top: 8px; color: #ff8b93; text-align: center; font-size: 14px; }
+        .auth-switch { margin-top: 12px; text-align: center; }
+        .auth-switch a { color: var(--primary); font-weight: 800; cursor: pointer; }
+        .profile-overlay { position: fixed; inset: 0; z-index: 10; align-items: center; justify-content: center; padding: 12px; background: rgba(5,8,18,.7); backdrop-filter: blur(4px); }
+        .profile-overlay .auth-container { width: 100%; max-height: 100%; margin: 0; overflow-y: auto; }
+        .profile-photo { display: flex; justify-content: center; margin-bottom: 14px; }
+        .profile-photo .avatar { width: 96px; height: 96px; font-size: 36px; }
+        .profile-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+        .profile-username { margin-bottom: 12px; text-align: center; }
+        .profile-overlay .emoji-bar { flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+        .check { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; line-height: 1.35; }
+        .check input { width: 18px; height: 18px; flex-shrink: 0; margin: 0; accent-color: var(--primary); }
+        #invite-list, #members-list { max-height: 45vh; margin-bottom: 12px; overflow-y: auto; }
+        .member { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; }
+        .message-menu { position: fixed; z-index: 20; flex-direction: column; min-width: 210px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+        .menu-btn { min-height: 42px; padding: 8px 16px; border: none; border-radius: 10px; background: none; text-align: left; font-size: 15px; cursor: pointer; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .fade-in { animation: fadeIn .25s ease-out; }
+        @media (pointer: coarse) { .message { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+        @media (max-width: 1000px) { .container { padding: 10px; } .sidebar { width: 270px; } .chat-header h2 { font-size: 17px; } }
+        @media (max-width: 700px) {
+            #chat-page { padding: 0; }
+            #chat-page .chat-container { border: none; border-radius: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+            .chat-header { padding: 8px 10px; gap: 8px; }
+            .chat-header h2, #current-user { display: none; }
+            .chat-container:has(.chat-body.open) .chat-header { display: none; }
+            .sidebar { width: 100%; border-right: none; }
+            .conversation { display: none; }
+            .chat-body.open .sidebar { display: none; }
+            .chat-body.open .conversation { display: flex; }
+            .back-btn { display: block; }
+            .conversation-title { padding: 6px 10px 6px 4px; }
+            .messages-container { padding: 10px; }
+            .message { max-width: 82%; }
+            .message-input-container { gap: 6px; padding: 6px 8px 8px; }
+            #send-btn { width: 42px; flex-shrink: 0; padding: 0; font-size: 0; }
+            #send-btn::after { content: '➤'; font-size: 18px; }
+        }
+        @media (max-height: 500px) { .conversation .emoji-bar { display: none; } .chat-header { padding: 4px 12px; } .conversation-title { min-height: 42px; padding-block: 2px; } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#121624">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+    <div id="app">
+        <!-- Главная страница -->
+        <div id="main-page" class="container fade-in">
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h2>Добро пожаловать в чат</h2>
+                </div>
+                <div class="auth-body" style="text-align: center;">
+                    <button id="show-accounts" class="btn" style="display: none;">Мои аккаунты</button>
+                    <button id="show-login" class="btn">Войти</button>
+                    <button id="show-register" class="btn" style="margin-top: 10px;">Зарегистрироваться</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Форма входа -->
+        <div id="login-page" class="container" style="display: none;">
+            <div class="auth-container fade-in">
+                <div class="auth-header">
+                    <h2>Вход в систему</h2>
+                </div>
+                <div class="auth-body">
+                    <div class="form-group">
+                        <input type="text" id="login-username" class="form-control" placeholder="Имя пользователя">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="login-password" class="form-control" placeholder="Пароль">
+                    </div>
+                    <button id="login-btn" class="btn">Войти</button>
+                    <div id="login-error" class="error"></div>
+                    <div class="auth-switch">
+                        Нет аккаунта? <a id="switch-to-register">Зарегистрируйтесь</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Форма регистрации -->
+        <div id="register-page" class="container" style="display: none;">
+            <div class="auth-container fade-in">
+                <div class="auth-header">
+                    <h2>Регистрация</h2>
+                </div>
+                <div class="auth-body">
+                    <div class="form-group">
+                        <input type="text" id="register-username" class="form-control" placeholder="Имя пользователя">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="register-password" class="form-control" placeholder="Пароль">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="register-confirm" class="form-control" placeholder="Подтвердите пароль">
+                    </div>
+                    <button id="register-btn" class="btn btn-success">Зарегистрироваться</button>
+                    <div id="register-error" class="error"></div>
+                    <div class="auth-switch">
+                        Уже есть аккаунт? <a id="switch-to-login">Войдите</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Страница чата -->
+        <div id="chat-page" class="container" style="display: none;">
+            <div class="chat-container fade-in">
+                <div class="chat-header">
+                    <h2 style="margin: 0;">Amogus Чат</h2>
+                    <div class="user-info">
+                        <button id="profile-btn" class="profile-btn" title="Открыть профиль">
+                            <span id="user-avatar" class="user-avatar"></span>
+                            <span id="current-user"></span>
+                        </button>
+                        <div class="account-actions">
+                            <button id="switch-btn" class="btn">Сменить аккаунт</button>
+                            <button id="logout-btn" class="btn btn-danger">Выйти</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chat-body" id="chat-body">
+                    <div class="sidebar">
+                        <input type="search" id="search-input" class="search-input" placeholder="Поиск людей по имени...">
+                        <div id="chat-list" class="chat-list"></div>
+                        <button id="create-group-btn" class="btn create-group-btn">Создать группу</button>
+                    </div>
+                    <div class="conversation">
+                        <div class="conversation-title">
+                            <button id="back-btn" class="back-btn">←</button>
+                            <div id="conversation-name"></div>
+                        </div>
+                        <div id="channel-bar" class="channel-bar" style="display: none;"></div>
+                        <div class="messages-container" id="messages-container"></div>
+                        <div class="emoji-bar" data-target="message-input"><button type="button" class="emoji-btn">😂</button><button type="button" class="emoji-btn">🤣</button><button type="button" class="emoji-btn">💀</button><button type="button" class="emoji-btn">😭</button><button type="button" class="emoji-btn">❤️</button><button type="button" class="emoji-btn">🔥</button><button type="button" class="emoji-btn">👍</button><button type="button" class="emoji-btn">😎</button></div>
+                        <div id="voice-bar" class="voice-bar" style="display: none;">
+                            <span id="voice-status"></span>
+                            <audio id="voice-preview" controls></audio>
+                            <button id="voice-send-btn" class="btn btn-success">Отправить</button>
+                            <button id="voice-delete-btn" class="btn btn-danger">Удалить</button>
+                        </div>
+                        <div class="message-input-container">
+                            <button id="attach-btn" class="btn attach-btn" title="Прикрепить">+</button>
+                            <input type="file" id="image-input" accept="image/*" style="display: none;">
+                            <input type="file" id="file-input" style="display: none;">
+                            <input type="text" class="message-input" id="message-input" placeholder="Введите сообщение...">
+                            <button id="mic-btn" class="btn mic-btn" title="Удерживайте для записи">🎤</button>
+                            <button id="send-btn" class="btn">Отправить</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="message-menu" class="message-menu" style="display: none;"></div>
+
+    <div id="accounts-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>Аккаунты</h2></div>
+            <div class="auth-body">
+                <div id="accounts-list" class="profile-actions"></div>
+                <div class="profile-actions">
+                    <button id="account-add" class="btn btn-success">Привязать новый аккаунт</button>
+                    <button id="accounts-close" class="btn">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="group-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2 id="group-heading">Новая группа</h2></div>
+            <div class="auth-body">
+                <div id="group-preview" class="profile-photo"></div>
+                <div class="profile-actions">
+                    <button id="group-photo-btn" class="btn">Выбрать фото</button>
+                    <button id="group-photo-remove" class="btn btn-danger">Удалить фото</button>
+                    <input type="file" id="group-photo" accept="image/*" style="display: none;">
+                </div>
+                <input type="text" id="group-name" class="form-control" maxlength="40" placeholder="Название группы">
+                <div id="group-options">
+                <input type="text" id="group-channels" class="form-control" placeholder="Каналы через запятую (по желанию)">
+                <label class="check"><input type="checkbox" id="group-public"> Публичная (находится в поиске)</label>
+                <input type="text" id="group-tag" class="form-control" maxlength="31" placeholder="&amp;имя_группы">
+                <label class="check"><input type="checkbox" id="group-media"> Участники могут отправлять картинки, файлы и голосовые</label>
+                </div>
+                <div class="profile-actions">
+                    <button id="group-create" class="btn btn-success">Создать</button>
+                    <button id="group-cancel" class="btn">Отмена</button>
+                </div>
+                <div id="group-error" class="error"></div>
+            </div>
+        </div>
+    </div>
+    <div id="members-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>Участники</h2></div>
+            <div class="auth-body">
+                <div id="members-list"></div>
+                <button id="members-add" class="btn btn-success">Добавить участников</button>
+                <button id="members-close" class="btn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+    <div id="invite-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>Пригласить</h2></div>
+            <div class="auth-body">
+                <input type="search" id="invite-search" class="form-control" placeholder="Поиск по имени...">
+                <div id="invite-list"></div>
+                <button id="invite-close" class="btn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="profile-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>Профиль</h2></div>
+            <div class="auth-body">
+                <div id="profile-photo" class="profile-photo"></div>
+                <div class="profile-actions">
+                    <button id="photo-btn" class="btn">Выбрать фото</button>
+                    <button id="photo-remove-btn" class="btn btn-danger">Удалить фото</button>
+                    <input type="file" id="photo-input" accept="image/*" style="display: none;">
+                </div>
+                <div id="profile-username" class="profile-username"></div>
+                <input type="text" id="profile-name" class="form-control" maxlength="30" placeholder="Отображаемое имя">
+                <div class="emoji-bar" data-target="profile-name"><button type="button" class="emoji-btn">😂</button><button type="button" class="emoji-btn">🤣</button><button type="button" class="emoji-btn">💀</button><button type="button" class="emoji-btn">😭</button><button type="button" class="emoji-btn">❤️</button><button type="button" class="emoji-btn">🔥</button><button type="button" class="emoji-btn">👍</button><button type="button" class="emoji-btn">😎</button></div>
+                <div class="profile-actions">
+                    <button id="profile-save-btn" class="btn btn-success">Сохранить</button>
+                    <button id="profile-close-btn" class="btn">Закрыть</button>
+                </div>
+                <div id="profile-error" class="error"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, deleteDoc, limit, setDoc, updateDoc, writeBatch, increment, arrayUnion, arrayRemove, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+        // Каждый привязанный аккаунт хранит свой вход отдельно, пароли не сохраняются
+        const SLOT = localStorage.getItem('activeAccount') || 'main';
+        const getAccounts = () => JSON.parse(localStorage.getItem('chatAccounts')) || {};
+        const saveAccounts = (list) => localStorage.setItem('chatAccounts', JSON.stringify(list));
+        function useAccount(slot) {
+            localStorage.setItem('activeAccount', slot);
+            location.reload();
+        }
+        const app = initializeApp({
+            apiKey: "AIzaSyBqLQ_4xJnF5PlCVEtiGhHPEDnMAPii7FI",
+            authDomain: "chat-14v88.firebaseapp.com",
+            projectId: "chat-14v88",
+            storageBucket: "chat-14v88.firebasestorage.app",
+            messagingSenderId: "280677033349",
+            appId: "1:280677033349:web:fa6f465c5c0c81f69790ec"
+        }, SLOT === 'main' ? undefined : SLOT);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const messagesRef = collection(db, 'messages');
+        const ADMIN = 'ReTrain';
+        const $ = (id) => document.getElementById(id);
+
+        // Firebase требует email, поэтому строим технический адрес из имени
+        async function usernameToEmail(username) {
+            const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(username));
+            const hex = [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+            return `${hex.slice(0, 40)}@chat-14v88.firebaseapp.com`;
+        }
+
+        // Цвет зависит от имени, поэтому одинаков на всех устройствах
+        function getUserColor(username) {
+            let hue = 0;
+            for (const char of username) hue = (hue * 31 + char.codePointAt(0)) % 360;
+            return `hsl(${hue}, 70%, 60%)`;
+        }
+
+        function errorText(error) {
+            const texts = {
+                'auth/email-already-in-use': 'Имя пользователя уже занято',
+                'auth/invalid-credential': 'Неверное имя пользователя или пароль',
+                'auth/too-many-requests': 'Слишком много попыток, попробуйте позже',
+                'auth/network-request-failed': 'Нет соединения с интернетом',
+                'auth/operation-not-allowed': 'В Firebase не включён вход по email и паролю'
+            };
+            return texts[error.code] || `Ошибка: ${error.code || error.message}`;
+        }
+
+        // Форматирование времени сообщения
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Класс для управления интерфейсом
+        class ChatUI {
+            constructor() {
+                this.initElements();
+                this.initEventListeners();
+                this.watchAuth();
+            }
+            
+            initElements() {
+                // Страницы
+                this.mainPage = document.getElementById('main-page');
+                this.loginPage = document.getElementById('login-page');
+                this.registerPage = document.getElementById('register-page');
+                this.chatPage = document.getElementById('chat-page');
+                
+                // Элементы входа
+                this.loginUsername = document.getElementById('login-username');
+                this.loginPassword = document.getElementById('login-password');
+                this.loginBtn = document.getElementById('login-btn');
+                this.loginError = document.getElementById('login-error');
+                this.switchToRegister = document.getElementById('switch-to-register');
+                
+                // Элементы регистрации
+                this.registerUsername = document.getElementById('register-username');
+                this.registerPassword = document.getElementById('register-password');
+                this.registerConfirm = document.getElementById('register-confirm');
+                this.registerBtn = document.getElementById('register-btn');
+                this.registerError = document.getElementById('register-error');
+                this.switchToLogin = document.getElementById('switch-to-login');
+                
+                // Элементы главной страницы
+                this.showLoginBtn = document.getElementById('show-login');
+                this.showRegisterBtn = document.getElementById('show-register');
+                
+                // Элементы чата
+                this.userAvatar = document.getElementById('user-avatar');
+                this.currentUserEl = document.getElementById('current-user');
+                this.messagesContainer = document.getElementById('messages-container');
+                this.messageInput = document.getElementById('message-input');
+                this.sendBtn = document.getElementById('send-btn');
+                this.chatBody = document.getElementById('chat-body');
+                this.chatList = document.getElementById('chat-list');
+                this.searchInput = document.getElementById('search-input');
+                this.conversationName = document.getElementById('conversation-name');
+                this.backBtn = document.getElementById('back-btn');
+                this.messageMenu = document.getElementById('message-menu');
+                this.attachBtn = document.getElementById('attach-btn');
+                this.imageInput = document.getElementById('image-input');
+                this.fileInput = document.getElementById('file-input');
+                this.micBtn = document.getElementById('mic-btn');
+                this.voiceBar = document.getElementById('voice-bar');
+                this.voiceStatus = document.getElementById('voice-status');
+                this.voicePreview = document.getElementById('voice-preview');
+                this.voiceSendBtn = document.getElementById('voice-send-btn');
+                this.voiceDeleteBtn = document.getElementById('voice-delete-btn');
+                this.audioCache = new Map();
+                
+                // Профиль
+                this.profileBtn = document.getElementById('profile-btn');
+                this.profileOverlay = document.getElementById('profile-overlay');
+                this.profilePhoto = document.getElementById('profile-photo');
+                this.photoBtn = document.getElementById('photo-btn');
+                this.photoRemoveBtn = document.getElementById('photo-remove-btn');
+                this.photoInput = document.getElementById('photo-input');
+                this.profileUsername = document.getElementById('profile-username');
+                this.profileName = document.getElementById('profile-name');
+                this.profileSaveBtn = document.getElementById('profile-save-btn');
+                this.profileCloseBtn = document.getElementById('profile-close-btn');
+                this.profileError = document.getElementById('profile-error');
+                this.logoutBtn = document.getElementById('logout-btn');
+                
+                // Состояние приложения
+                this.state = {
+                    currentUser: null
+                };
+            }
+            
+            initEventListeners() {
+                // Навигация
+                this.showLoginBtn.addEventListener('click', () => this.showPage('login'));
+                this.showRegisterBtn.addEventListener('click', () => this.showPage('register'));
+                this.switchToRegister.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('register');
+                });
+                this.switchToLogin.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('login');
+                });
+                
+                // Вход
+                this.loginBtn.addEventListener('click', () => this.handleLogin());
+                this.loginPassword.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.handleLogin();
+                });
+                
+                // Регистрация
+                this.registerBtn.addEventListener('click', () => this.handleRegister());
+                this.registerConfirm.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.handleRegister();
+                });
+                
+                // Чат
+                this.sendBtn.addEventListener('click', () => this.sendMessage());
+                this.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+                this.logoutBtn.addEventListener('click', () => this.handleLogout());
+                document.querySelectorAll('.emoji-btn').forEach(button => {
+                    button.addEventListener('click', () => this.addEmoji(button));
+                });
+                document.addEventListener('pointerdown', (e) => {
+                    if (!this.messageMenu.contains(e.target)) this.closeMenu();
+                });
+                this.messagesContainer.addEventListener('scroll', () => this.closeMenu());
+                this.attachBtn.addEventListener('click', () => this.openAttachMenu());
+                this.imageInput.addEventListener('change', () => this.attach(this.imageInput, true));
+                this.fileInput.addEventListener('change', () => this.attach(this.fileInput, false));
+                this.micBtn.addEventListener('pointerdown', (e) => {
+                    if (e.button === 0) this.startRecording();
+                });
+                this.micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+                document.addEventListener('pointerup', () => this.stopRecording());
+                document.addEventListener('pointercancel', () => this.stopRecording());
+                this.voiceSendBtn.addEventListener('click', () => this.sendVoice());
+                this.voiceDeleteBtn.addEventListener('click', () => this.discardVoice());
+                $('members-close').addEventListener('click', () => $('members-overlay').style.display = 'none');
+                $('members-add').addEventListener('click', () => {
+                    $('members-overlay').style.display = 'none';
+                    this.openInvite(this.activeChat.id);
+                });
+                ['switch-btn', 'show-accounts'].forEach(id => $(id).addEventListener('click', () => this.openAccounts()));
+                $('accounts-close').addEventListener('click', () => $('accounts-overlay').style.display = 'none');
+                $('account-add').addEventListener('click', () => useAccount(`acc_${Date.now()}`));
+                $('create-group-btn').addEventListener('click', () => this.openCreateGroup());
+                $('group-photo-btn').addEventListener('click', () => $('group-photo').click());
+                $('group-photo-remove').addEventListener('click', () => {
+                    this.groupPhoto = '';
+                    this.showGroupPreview();
+                });
+                $('group-name').addEventListener('input', () => this.showGroupPreview());
+                $('group-create').addEventListener('click', () => this.createGroup());
+                $('group-cancel').addEventListener('click', () => $('group-overlay').style.display = 'none');
+                $('group-public').addEventListener('change', (e) => {
+                    $('group-tag').style.display = e.target.checked ? '' : 'none';
+                });
+                $('group-photo').addEventListener('change', async (e) => {
+                    try {
+                        const file = e.target.files[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        this.groupPhoto = await this.squarePhoto(file);
+                        this.showGroupPreview();
+                    } catch (error) {
+                        $('group-error').textContent = 'Не удалось открыть фото';
+                    }
+                });
+                $('invite-search').addEventListener('input', () => this.renderInvite());
+                $('invite-close').addEventListener('click', () => $('invite-overlay').style.display = 'none');
+                this.searchInput.addEventListener('input', () => this.renderList());
+                this.profileBtn.addEventListener('click', () => this.openProfile());
+                this.profileCloseBtn.addEventListener('click', () => this.closeProfile());
+                this.profileSaveBtn.addEventListener('click', () => this.saveChanges());
+                this.photoBtn.addEventListener('click', () => this.photoInput.click());
+                this.photoInput.addEventListener('change', () => this.pickPhoto());
+                this.photoRemoveBtn.addEventListener('click', () => {
+                    this.newPhoto = '';
+                    this.showPhotoPreview();
+                });
+                this.backBtn.addEventListener('click', () => {
+                    this.chatBody.classList.remove('open');
+                });
+                document.addEventListener('visibilitychange', () => this.markRead());
+            }
+            
+            showPage(page) {
+                this.mainPage.style.display = 'none';
+                this.loginPage.style.display = 'none';
+                this.registerPage.style.display = 'none';
+                this.chatPage.style.display = 'none';
+                
+                switch(page) {
+                    case 'main':
+                        this.mainPage.style.display = 'block';
+                        break;
+                    case 'login':
+                        this.loginPage.style.display = 'block';
+                        this.loginUsername.focus();
+                        break;
+                    case 'register':
+                        this.registerPage.style.display = 'block';
+                        this.registerUsername.focus();
+                        break;
+                    case 'chat':
+                        this.chatPage.style.display = 'block';
+                        this.messageInput.focus();
+                        break;
+                }
+            }
+            
+            watchAuth() {
+                onAuthStateChanged(auth, (user) => {
+                    $('show-accounts').style.display = Object.keys(getAccounts()).length ? '' : 'none';
+                    if (!user) {
+                        this.leaveChat();
+                    } else if (user.displayName) {
+                        this.enterChat(user.displayName);
+                    }
+                });
+            }
+            
+            enterChat(username) {
+                if (this.state.currentUser) return;
+                const uid = auth.currentUser.uid;
+                this.state.currentUser = { uid, username, color: getUserColor(username) };
+                this.loginPassword.value = '';
+                this.registerPassword.value = '';
+                this.registerConfirm.value = '';
+                const list = getAccounts();
+                Object.keys(list).forEach(slot => { if (list[slot] === username) delete list[slot]; });
+                list[SLOT] = username;
+                saveAccounts(list);
+                this.showChatUI();
+                this.showPage('chat');
+            }
+            
+            openAccounts() {
+                const box = $('accounts-list');
+                box.innerHTML = '';
+                Object.entries(getAccounts()).forEach(([slot, username]) => {
+                    const current = slot === SLOT && !!this.state.currentUser;
+                    const button = this.makeElement('button', 'btn', `#${username}${current ? ' (сейчас)' : ''}`);
+                    button.addEventListener('click', () => {
+                        if (current) $('accounts-overlay').style.display = 'none';
+                        else useAccount(slot);
+                    });
+                    box.appendChild(button);
+                });
+                $('accounts-overlay').style.display = 'flex';
+            }
+            
+            leaveChat() {
+                const wasInChat = this.state.currentUser !== null;
+                this.stopListening();
+                this.closeProfile();
+                this.closeMenu();
+                this.discardVoice();
+                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay'].forEach(id => $(id).style.display = 'none');
+                this.state.currentUser = null;
+                this.messagesContainer.innerHTML = '';
+                this.chatList.innerHTML = '';
+                if (wasInChat) this.showPage('main');
+            }
+            
+            stopListening() {
+                (this.listeners || []).forEach(stop => stop());
+                this.listeners = [];
+                if (this.stopMessages) this.stopMessages();
+                this.stopMessages = null;
+            }
+            
+            async handleLogin() {
+                const username = this.loginUsername.value.trim();
+                const password = this.loginPassword.value.trim();
+                
+                this.loginError.textContent = '';
+                
+                if (!username || !password) {
+                    this.loginError.textContent = 'Заполните все поля';
+                    return;
+                }
+                
+                try {
+                    const email = await usernameToEmail(username);
+                    const { user } = await signInWithEmailAndPassword(auth, email, password);
+                    if (!user.displayName) await updateProfile(user, { displayName: username });
+                    this.enterChat(username);
+                } catch (error) {
+                    this.loginError.textContent = errorText(error);
+                }
+            }
+            
+            async handleRegister() {
+                const username = this.registerUsername.value.trim();
+                const password = this.registerPassword.value.trim();
+                const confirm = this.registerConfirm.value.trim();
+                
+                this.registerError.textContent = '';
+                
+                if (!username || !password || !confirm) {
+                    this.registerError.textContent = 'Заполните все поля';
+                    return;
+                }
+                
+                if (username.length > 30) {
+                    this.registerError.textContent = 'Имя должно быть не длиннее 30 символов';
+                    return;
+                }
+                
+                if (!/^[A-Za-z0-9_]+$/.test(username)) {
+                    this.registerError.textContent = 'В имени пользователя можно использовать только английские буквы, цифры и _';
+                    return;
+                }
+                
+                if (password !== confirm) {
+                    this.registerError.textContent = 'Пароли не совпадают';
+                    return;
+                }
+                
+                if (password.length < 6) {
+                    this.registerError.textContent = 'Пароль должен содержать минимум 6 символов';
+                    return;
+                }
+                
+                try {
+                    const email = await usernameToEmail(username);
+                    const { user } = await createUserWithEmailAndPassword(auth, email, password);
+                    await updateProfile(user, { displayName: username });
+                    this.enterChat(username);
+                } catch (error) {
+                    this.registerError.textContent = errorText(error);
+                }
+            }
+            
+            async handleLogout() {
+                const list = getAccounts();
+                delete list[SLOT];
+                saveAccounts(list);
+                await signOut(auth);
+            }
+            
+            showChatUI() {
+                const me = this.state.currentUser;
+                
+                this.stopListening();
+                this.chats = [];
+                this.groups = [];
+                this.publicGroups = [];
+                this.users = new Map();
+                this.usersKey = '';
+                this.globalMessages = [];
+                this.shownMessages = [];
+                this.globalReadAt = null;
+                this.showHeader();
+                this.openChat(null);
+                this.chatBody.classList.remove('open');
+                
+                this.saveProfile(me).then(() => {
+                    if (this.state.currentUser !== me) return;
+                    
+                    this.listeners.push(onSnapshot(collection(db, 'users'), (snapshot) => {
+                        this.users = new Map(snapshot.docs.map(d => [d.id, d.data()]));
+                        this.globalReadAt = this.users.get(me.uid)?.globalReadAt || null;
+                        // Сообщения перерисовываем, только если сменились имя или фото
+                        const key = JSON.stringify([...this.users.values()]
+                            .map(u => [u.username, u.displayName, u.photo]));
+                        if (key !== this.usersKey) {
+                            this.usersKey = key;
+                            this.showHeader();
+                            this.showTitle();
+                            this.showMessages(this.shownMessages);
+                        }
+                        this.renderList();
+                        this.markRead();
+                    }, (error) => this.showError(error)));
+                    
+                    const latest = query(messagesRef, orderBy('time'), limitToLast(200));
+                    this.listeners.push(onSnapshot(latest, (snapshot) => {
+                        this.globalMessages = this.readMessages(snapshot);
+                        if (!this.activeChat) this.showMessages(this.globalMessages);
+                        this.renderList();
+                        this.markRead();
+                    }, (error) => this.showError(error)));
+                    
+                    const toGroups = (snapshot) => snapshot.docs.map(d =>
+                        ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id }));
+                    this.listeners.push(onSnapshot(query(collection(db, 'groups'),
+                        where('members', 'array-contains', me.uid)), (snapshot) => {
+                        this.groups = toGroups(snapshot);
+                        const chat = this.activeChat;
+                        // Группу удалили или вы из неё вышли
+                        if (chat?.col === 'groups' && !snapshot.metadata?.fromCache &&
+                            !this.groups.some(g => g.id === chat.id)) this.openChat(null);
+                        this.showTitle();
+                        this.renderList();
+                        this.renderInvite();
+                        this.renderMembers();
+                        this.markRead();
+                    }, (error) => this.showError(error)));
+                    this.listeners.push(onSnapshot(query(collection(db, 'groups'),
+                        where('isPublic', '==', true)), (snapshot) => {
+                        this.publicGroups = toGroups(snapshot);
+                        this.renderList();
+                    }, (error) => this.showError(error)));
+                    
+                    const mine = query(collection(db, 'chats'), where('members', 'array-contains', me.uid));
+                    this.listeners.push(onSnapshot(mine, (snapshot) => {
+                        this.chats = snapshot.docs.map(d => {
+                            const data = d.data({ serverTimestamps: 'estimate' });
+                            return { ...data, id: d.id, otherId: data.members.find(id => id !== me.uid) };
+                        }).sort((a, b) => b.lastTime.toMillis() - a.lastTime.toMillis());
+                        this.renderList();
+                        this.markRead();
+                    }, (error) => this.showError(error)));
+                }).catch((error) => this.showError(error));
+            }
+            
+            // Профиль нужен, чтобы другие могли найти вас по имени
+            async saveProfile(me) {
+                const ref = doc(db, 'users', me.uid);
+                const snap = await getDoc(ref);
+                if (snap.exists()) return;
+                await setDoc(ref, {
+                    username: me.username,
+                    usernameLower: me.username.toLowerCase(),
+                    globalReadAt: serverTimestamp()
+                });
+            }
+            
+            showError(error) {
+                alert(`Ошибка Firebase: ${error.code || error.message}`);
+            }
+            
+            readMessages(snapshot) {
+                return snapshot.docs.map(d => {
+                    const data = d.data({ serverTimestamps: 'estimate' });
+                    return { ...data, ref: d.ref, time: data.time.toDate(), stamp: data.time };
+                });
+            }
+            
+            showMessages(messages) {
+                this.shownMessages = messages;
+                this.messagesContainer.innerHTML = '';
+                messages.forEach(msg => this.renderMessage(msg));
+            }
+            
+            // Профиль по неизменному имени пользователя
+            profileOf(username) {
+                return [...this.users.values()].find(u => u.username === username) || { username };
+            }
+            
+            nameOf(profile) {
+                return profile.displayName || profile.username || 'Неизвестный';
+            }
+            
+            makeElement(tag, className, text = '') {
+                const el = document.createElement(tag);
+                el.className = className;
+                el.textContent = text;
+                return el;
+            }
+            
+            makeAvatar(profile, photo = profile.photo) {
+                if (photo) {
+                    const img = this.makeElement('img', 'avatar');
+                    img.src = photo;
+                    img.alt = '';
+                    return img;
+                }
+                const el = this.makeElement('div', 'avatar', [...this.nameOf(profile)][0].toUpperCase());
+                el.style.backgroundColor = getUserColor(profile.username || '');
+                return el;
+            }
+            
+            // Отображаемое имя и #имя_пользователя
+            makeName(className, profile) {
+                const el = this.makeElement('div', className, this.nameOf(profile));
+                if (profile.username) el.appendChild(this.makeElement('span', 'tag', `#${profile.username}`));
+                if (profile.tag) el.appendChild(this.makeElement('span', 'tag', `&${profile.tag}`));
+                if (profile.username === ADMIN) el.appendChild(this.makeElement('span', 'admin-tag', 'админ'));
+                return el;
+            }
+            
+            myProfile() {
+                const me = this.state.currentUser;
+                return this.users.get(me.uid) || { username: me.username };
+            }
+            
+            // Вставляет эмодзи туда, где стоит курсор
+            addEmoji(button) {
+                const input = document.getElementById(button.parentElement.dataset.target);
+                const emoji = button.textContent;
+                const start = input.selectionStart ?? input.value.length;
+                const end = input.selectionEnd ?? input.value.length;
+                const maxLength = input === this.profileName ? 30 : 1000;
+                if (input.value.length - (end - start) + emoji.length > maxLength) return;
+                input.setRangeText(emoji, start, end, 'end');
+                input.focus();
+            }
+            
+            showHeader() {
+                if (!this.state.currentUser) return;
+                const profile = this.myProfile();
+                this.currentUserEl.textContent = this.nameOf(profile);
+                if (profile.username === ADMIN) {
+                    this.currentUserEl.appendChild(this.makeElement('span', 'admin-tag', 'админ'));
+                }
+                this.userAvatar.innerHTML = '';
+                if (profile.photo) {
+                    const img = document.createElement('img');
+                    img.src = profile.photo;
+                    img.alt = '';
+                    this.userAvatar.appendChild(img);
+                } else {
+                    this.userAvatar.textContent = [...this.nameOf(profile)][0].toUpperCase();
+                    this.userAvatar.style.backgroundColor = this.state.currentUser.color;
+                }
+            }
+            
+            showTitle() {
+                const chat = this.activeChat;
+                const me = this.state.currentUser;
+                const group = chat?.col === 'groups' ? this.groups.find(g => g.id === chat.id) : null;
+                this.conversationName.innerHTML = '';
+                this.conversationName.appendChild(!chat ? this.makeElement('div', '', 'Глобальный чат')
+                    : chat.col === 'groups' ? this.makeName('', this.groupProfile(group))
+                    : this.makeName('', this.users.get(chat.otherId) || {}));
+                if (chat?.col === 'groups') {
+                    const title = this.conversationName.children[0];
+                    title.classList.add('group-title');
+                    title.title = 'Участники';
+                    title.addEventListener('click', () => {
+                        $('members-overlay').style.display = 'flex';
+                        this.renderMembers();
+                    });
+                }
+                if (chat || me.username === ADMIN) {
+                    const button = this.makeElement('button', 'btn dots-btn', '⋮');
+                    button.addEventListener('click', () => this.openChatMenu(button));
+                    this.conversationName.appendChild(button);
+                }
+                this.renderChannels(group);
+                const media = !chat ? me.username === ADMIN
+                    : !group || group.allowMedia || this.isManager(group);
+                this.attachBtn.style.display = this.micBtn.style.display = media ? '' : 'none';
+            }
+            
+            groupProfile(g) {
+                return { displayName: g?.name || 'Группа', photo: g?.photo, tag: g?.tag };
+            }
+            
+            openChatMenu(button) {
+                const chat = this.activeChat;
+                const me = this.state.currentUser.uid;
+                const items = [];
+                const fail = (e) => this.showError(e);
+                if (!chat) {
+                    items.push(['Очистить историю', () => this.clearHistory()]);
+                } else if (chat.col === 'groups') {
+                    const group = this.groups.find(g => g.id === chat.id);
+                    if (!group) return;
+                    if (this.isManager(group)) {
+                        if (chat.channel) {
+                            items.push(['Удалить канал', () => this.deleteChannel(group, chat.channel)]);
+                        }
+                        items.push(['Изменить группу', () => this.openCreateGroup(group)],
+                            ['Очистить историю', () => this.clearHistory()]);
+                    }
+                    if (group.owner === me) {
+                        items.push(['Удалить группу', () => this.deleteGroup(group)]);
+                    } else {
+                        items.push(['Выйти из группы', () => {
+                            if (!confirm('Выйти из группы?')) return;
+                            this.openChat(null);
+                            updateDoc(doc(db, 'groups', group.id), { members: arrayRemove(me), admins: arrayRemove(me) }).catch(fail);
+                        }]);
+                    }
+                } else {
+                    const blocked = this.isBlocked(me, chat.otherId);
+                    items.push(['Очистить историю', () => this.clearHistory()],
+                        ['Удалить из списка', () => {
+                            if (this.chats.some(c => c.id === chat.id)) {
+                                updateDoc(doc(db, 'chats', chat.id), { hidden: arrayUnion(me) }).catch(fail);
+                            }
+                            this.openChat(null);
+                        }],
+                        [blocked ? 'Разблокировать' : 'Заблокировать', () => {
+                            updateDoc(doc(db, 'users', me),
+                                { blocked: (blocked ? arrayRemove : arrayUnion)(chat.otherId) }).catch(fail);
+                        }]);
+                }
+                const place = button.getBoundingClientRect();
+                this.showMenu(items, place.right - 220, place.bottom + 5);
+            }
+            
+            showMenu(items, x, y) {
+                const menu = this.messageMenu;
+                menu.innerHTML = '';
+                items.forEach(([label, action]) => {
+                    const button = this.makeElement('button', 'menu-btn', label);
+                    button.addEventListener('click', () => {
+                        this.closeMenu();
+                        action();
+                    });
+                    menu.appendChild(button);
+                });
+                menu.style.display = 'flex';
+                menu.style.left = `${Math.max(5, Math.min(x, window.innerWidth - menu.offsetWidth - 5))}px`;
+                menu.style.top = `${Math.max(5, Math.min(y, window.innerHeight - menu.offsetHeight - 5))}px`;
+            }
+            
+            isBlocked(by, uid) {
+                return !!this.users.get(by)?.blocked?.includes(uid);
+            }
+            
+            async deleteGroup(group) {
+                if (!confirm('Удалить группу вместе со всеми сообщениями?')) return;
+                try {
+                    for (const channel of [null, ...(group.channels || []).map(c => c.id)]) {
+                        await this.wipe(this.messagesOf({ col: 'groups', id: group.id, channel }));
+                    }
+                    this.openChat(null);
+                    await deleteDoc(doc(db, 'groups', group.id));
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            // Удаляет частями: в одном пакете не больше 500 операций
+            async wipe(ref) {
+                while (true) {
+                    const snapshot = await getDocs(query(ref, limit(400)));
+                    if (!snapshot.docs.length) return;
+                    const batch = writeBatch(db);
+                    snapshot.docs.forEach(d => batch.delete(d.ref));
+                    await batch.commit();
+                }
+            }
+            
+            showGroupPreview() {
+                $('group-preview').innerHTML = '';
+                $('group-preview').appendChild(this.makeAvatar(
+                    { displayName: $('group-name').value.trim() || 'Группа' }, this.groupPhoto));
+            }
+            
+            // Без группы открывается создание, с группой — изменение
+            openCreateGroup(group) {
+                this.editId = group?.id || null;
+                this.groupPhoto = group?.photo || '';
+                $('group-name').value = group?.name || '';
+                $('group-tag').value = '';
+                $('group-channels').value = '';
+                $('group-heading').textContent = group ? 'Изменить группу' : 'Новая группа';
+                $('group-create').textContent = group ? 'Сохранить' : 'Создать';
+                $('group-options').style.display = group ? 'none' : '';
+                this.showGroupPreview();
+                $('group-public').checked = false;
+                $('group-media').checked = true;
+                $('group-tag').style.display = 'none';
+                $('group-error').textContent = '';
+                $('group-overlay').style.display = 'flex';
+            }
+            
+            async createGroup() {
+                const name = $('group-name').value.trim();
+                const isPublic = $('group-public').checked;
+                const tag = $('group-tag').value.trim().replace(/^&/, '');
+                const error = $('group-error');
+                const me = this.state.currentUser.uid;
+                if (!name) return void (error.textContent = 'Введите название группы');
+                if (this.editId) {
+                    try {
+                        await updateDoc(doc(db, 'groups', this.editId), { name, photo: this.groupPhoto });
+                        $('group-overlay').style.display = 'none';
+                    } catch (e) {
+                        error.textContent = `Не удалось сохранить: ${e.code || e.message}`;
+                    }
+                    return;
+                }
+                if (isPublic && !/^[A-Za-z0-9_]{1,30}$/.test(tag)) {
+                    return void (error.textContent = '&имя: только английские буквы, цифры и _');
+                }
+                try {
+                    const ref = isPublic ? doc(db, 'groups', `p_${tag.toLowerCase()}`) : doc(collection(db, 'groups'));
+                    if (isPublic && (await getDoc(ref)).exists()) {
+                        return void (error.textContent = 'Это &имя уже занято');
+                    }
+                    await setDoc(ref, {
+                        name, photo: this.groupPhoto, isPublic, tag: isPublic ? tag : '',
+                        allowMedia: $('group-media').checked,
+                        channels: $('group-channels').value.split(',').map(n => n.trim().slice(0, 30))
+                            .filter(Boolean).map((n, i) => ({ id: `c${Date.now()}_${i}`, name: n })), owner: me, admins: [], members: [me],
+                        lastText: '', lastSender: me, lastTime: serverTimestamp(), unread: {}
+                    });
+                    $('group-overlay').style.display = 'none';
+                    this.openGroup(ref.id);
+                } catch (e) {
+                    error.textContent = `Не удалось создать: ${e.code || e.message}`;
+                }
+            }
+            
+            // Владелец или админ группы
+            isManager(group) {
+                const me = this.state.currentUser.uid;
+                return !!group && (group.owner === me || !!group.admins?.includes(me));
+            }
+            
+            renderMembers() {
+                if ($('members-overlay').style.display === 'none') return;
+                const group = this.groups.find(g => g.id === this.activeChat?.id);
+                if (!group) {
+                    $('members-overlay').style.display = 'none';
+                    return;
+                }
+                const me = this.state.currentUser.uid;
+                const rank = (id) => id === group.owner ? 0 : group.admins?.includes(id) ? 1 : 2;
+                const list = $('members-list');
+                list.innerHTML = '';
+                [...group.members].sort((a, b) => rank(a) - rank(b)).forEach(id => {
+                    const profile = this.users.get(id) || {};
+                    const row = this.makeElement('div', 'member');
+                    const info = this.makeElement('div', 'member-info');
+                    info.appendChild(this.makeName('chat-item-name', profile));
+                    info.appendChild(this.makeElement('div', 'chat-item-last', ['владелец', 'админ', 'участник'][rank(id)]));
+                    row.appendChild(this.makeAvatar(profile));
+                    row.appendChild(info);
+                    if (group.owner === me && id !== me) {
+                        const isAdmin = rank(id) === 1;
+                        const button = this.makeElement('button', 'btn role-btn', isAdmin ? 'Снять админа' : 'Сделать админом');
+                        button.addEventListener('click', () => {
+                            updateDoc(doc(db, 'groups', group.id),
+                                { admins: (isAdmin ? arrayRemove : arrayUnion)(id) })
+                                .catch(e => this.showError(e));
+                        });
+                        row.appendChild(button);
+                    }
+                    list.appendChild(row);
+                });
+                $('members-add').style.display = this.isManager(group) ? '' : 'none';
+            }
+            
+            openInvite(id) {
+                this.inviteId = id;
+                $('invite-search').value = '';
+                $('invite-overlay').style.display = 'flex';
+                this.renderInvite();
+            }
+            
+            // Без поиска показываем людей из последних переписок
+            renderInvite() {
+                const group = this.groups.find(g => g.id === this.inviteId);
+                const list = $('invite-list');
+                list.innerHTML = '';
+                if (!group) return;
+                const text = $('invite-search').value.trim().toLowerCase().replace(/^#/, '');
+                const ids = text
+                    ? [...this.users].filter(([, u]) => u.username.toLowerCase().includes(text) ||
+                        this.nameOf(u).toLowerCase().includes(text)).map(([id]) => id)
+                    : this.chats.map(c => c.otherId);
+                ids.filter(id => !group.members.includes(id)).slice(0, 20).forEach(id => {
+                    this.addItem(this.users.get(id) || {}, 'Пригласить', 0, false, () => {
+                        updateDoc(doc(db, 'groups', group.id), { members: arrayUnion(id) })
+                            .catch(e => this.showError(e));
+                    }, list);
+                });
+                if (!list.children.length) list.appendChild(this.makeElement('div', 'list-note', 'Никого не найдено'));
+            }
+            
+            openGroup(id, channel = null) {
+                this.open({ id, col: 'groups', channel });
+            }
+            
+            messagesOf(chat) {
+                return chat.channel
+                    ? collection(db, 'groups', chat.id, 'channels', chat.channel, 'messages')
+                    : collection(db, chat.col, chat.id, 'messages');
+            }
+            
+            renderChannels(group) {
+                const bar = $('channel-bar');
+                bar.innerHTML = '';
+                const channels = group?.channels || [];
+                const manager = this.isManager(group);
+                bar.style.display = group && (channels.length || manager) ? 'flex' : 'none';
+                if (!group) return;
+                // Открытый канал удалили
+                const current = this.activeChat.channel;
+                if (current && !channels.some(c => c.id === current)) return this.openGroup(group.id);
+                const add = (label, active, action) => {
+                    const button = this.makeElement('button', active ? 'channel-btn active' : 'channel-btn', label);
+                    button.addEventListener('click', action);
+                    bar.appendChild(button);
+                };
+                [{ id: null, name: 'общий' }, ...channels].forEach(c =>
+                    add(`# ${c.name}`, c.id === current, () => this.openGroup(group.id, c.id)));
+                if (manager) add('+ канал', false, () => {
+                    const name = prompt('Название канала:')?.trim().slice(0, 30);
+                    if (!name) return;
+                    updateDoc(doc(db, 'groups', group.id),
+                        { channels: arrayUnion({ id: `c${Date.now()}`, name }) })
+                        .catch(e => this.showError(e));
+                });
+            }
+            
+            async deleteChannel(group, id) {
+                if (!confirm('Удалить канал вместе с сообщениями?')) return;
+                try {
+                    await this.wipe(this.messagesOf({ col: 'groups', id: group.id, channel: id }));
+                    await updateDoc(doc(db, 'groups', group.id),
+                        { channels: group.channels.filter(c => c.id !== id) });
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            openChat(uid) {
+                if (!uid) return this.open(null);
+                const members = [this.state.currentUser.uid, uid].sort();
+                this.open({ id: members.join('_'), col: 'chats', members, otherId: uid });
+            }
+            
+            open(chat) {
+                this.closeMenu();
+                this.discardVoice();
+                this.audioCache.clear();
+                if (this.stopMessages) this.stopMessages();
+                this.stopMessages = null;
+                this.searchInput.value = '';
+                this.messageInput.value = '';
+                this.activeChat = chat;
+                this.showMessages([]);
+                this.chatBody.classList.add('open');
+                if (!chat) {
+                    this.showMessages(this.globalMessages);
+                } else {
+                    const latest = query(this.messagesOf(chat),
+                        orderBy('time'), limitToLast(200));
+                    this.stopMessages = onSnapshot(latest, (snapshot) => {
+                        if (this.activeChat === chat) this.showMessages(this.readMessages(snapshot));
+                    }, (error) => {
+                        if (this.activeChat === chat) this.showError(error);
+                    });
+                }
+                this.showTitle();
+                this.renderList();
+                this.markRead();
+            }
+            
+            openProfile() {
+                const profile = this.myProfile();
+                this.newPhoto = profile.photo || '';
+                this.profileName.value = this.nameOf(profile);
+                this.profileUsername.textContent = `#${profile.username}`;
+                this.profileError.textContent = '';
+                this.showPhotoPreview();
+                this.profileOverlay.style.display = 'flex';
+            }
+            
+            closeProfile() {
+                this.profileOverlay.style.display = 'none';
+            }
+            
+            showPhotoPreview() {
+                this.profilePhoto.innerHTML = '';
+                this.profilePhoto.appendChild(this.makeAvatar(this.myProfile(), this.newPhoto));
+            }
+            
+            // Фото обрезается до квадрата и уменьшается, чтобы поместиться в базу
+            async pickPhoto() {
+                const file = this.photoInput.files[0];
+                this.photoInput.value = '';
+                if (!file) return;
+                this.profileError.textContent = '';
+                try {
+                    this.newPhoto = await this.squarePhoto(file);
+                    this.showPhotoPreview();
+                } catch (error) {
+                    this.profileError.textContent = 'Не удалось открыть фото, попробуйте JPG или PNG';
+                }
+            }
+            
+            async squarePhoto(file) {
+                const image = await createImageBitmap(file);
+                const size = Math.min(image.width, image.height);
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.drawImage(image, (image.width - size) / 2, (image.height - size) / 2, size, size, 0, 0, 128, 128);
+                return canvas.toDataURL('image/jpeg', 0.8);
+            }
+            
+            async saveChanges() {
+                const displayName = this.profileName.value.trim();
+                if (!displayName || displayName.length > 30) {
+                    this.profileError.textContent = 'Имя должно быть от 1 до 30 символов';
+                    return;
+                }
+                try {
+                    await updateDoc(doc(db, 'users', this.state.currentUser.uid),
+                        { displayName, photo: this.newPhoto });
+                    this.closeProfile();
+                } catch (error) {
+                    this.profileError.textContent = `Не удалось сохранить: ${error.code || error.message}`;
+                }
+            }
+            
+            globalUnread() {
+                if (!this.globalReadAt) return 0;
+                return this.globalMessages.filter(m =>
+                    m.sender !== this.state.currentUser.username &&
+                    m.stamp.toMillis() > this.globalReadAt.toMillis()).length;
+            }
+            
+            renderList() {
+                if (!this.state.currentUser) return;
+                const me = this.state.currentUser.uid;
+                this.chatList.innerHTML = '';
+                const search = this.searchInput.value.trim().toLowerCase().replace(/^[#&]/, '');
+                if (search) {
+                    const found = [...this.users].filter(([uid, u]) => uid !== me &&
+                        (u.username.toLowerCase().includes(search) ||
+                         this.nameOf(u).toLowerCase().includes(search))).slice(0, 20);
+                    found.forEach(([uid, u]) => this.addItem(u, 'Написать сообщение', 0,
+                        false, () => this.openChat(uid)));
+                    const groups = this.publicGroups.filter(g => g.tag.toLowerCase().includes(search) ||
+                        g.name.toLowerCase().includes(search)).slice(0, 20);
+                    groups.forEach(g => {
+                        const joined = g.members.includes(me);
+                        this.addItem(this.groupProfile(g), joined ? 'Вы участник' : 'Вступить в группу', 0, false,
+                            async () => {
+                                try {
+                                    if (!joined) await updateDoc(doc(db, 'groups', g.id), { members: arrayUnion(me) });
+                                    this.openGroup(g.id);
+                                } catch (error) {
+                                    this.showError(error);
+                                }
+                            });
+                    });
+                    if (!found.length && !groups.length) this.addNote('Никого не найдено');
+                    return;
+                }
+                const last = this.globalMessages[this.globalMessages.length - 1];
+                this.addItem({ displayName: 'Глобальный чат' },
+                    last ? `${this.nameOf(this.profileOf(last.sender))}: ${last.text}` : 'Пока нет сообщений',
+                    this.globalUnread(), !this.activeChat, () => this.openChat(null));
+                [...this.chats.filter(c => !c.hidden?.includes(me)), ...this.groups]
+                    .sort((a, b) => b.lastTime.toMillis() - a.lastTime.toMillis())
+                    .forEach(chat => {
+                        const isGroup = !chat.otherId;
+                        const preview = chat.lastText
+                            ? (chat.lastSender === me ? 'Вы: ' : '') + chat.lastText
+                            : 'Пока нет сообщений';
+                        this.addItem(isGroup ? this.groupProfile(chat) : this.users.get(chat.otherId) || {},
+                            preview, chat.unread?.[me] || 0, this.activeChat?.id === chat.id,
+                            () => isGroup ? this.openGroup(chat.id) : this.openChat(chat.otherId));
+                    });
+            }
+            
+            addNote(text) {
+                const note = document.createElement('div');
+                note.className = 'list-note';
+                note.textContent = text;
+                this.chatList.appendChild(note);
+            }
+            
+            addItem(profile, preview, unread, active, onClick, list = this.chatList) {
+                const item = this.makeElement('div', active ? 'chat-item active' : 'chat-item');
+                const body = this.makeElement('div', 'chat-item-text');
+                body.appendChild(this.makeName('chat-item-name', profile));
+                body.appendChild(this.makeElement('div', 'chat-item-last', preview));
+                item.appendChild(this.makeAvatar(profile));
+                item.appendChild(body);
+                if (unread) item.appendChild(this.makeElement('div', 'badge', unread > 99 ? '99+' : unread));
+                item.addEventListener('click', onClick);
+                list.appendChild(item);
+            }
+            
+            markRead() {
+                const me = this.state.currentUser;
+                if (!me || document.hidden) return;
+                // На телефоне чат прочитан, только если он открыт на экране
+                if (window.matchMedia('(max-width: 700px)').matches &&
+                    !this.chatBody.classList.contains('open')) return;
+                
+                if (this.activeChat) {
+                    const chat = [...this.chats, ...this.groups].find(c => c.id === this.activeChat.id);
+                    if (chat?.unread?.[me.uid]) {
+                        chat.unread[me.uid] = 0;
+                        updateDoc(doc(db, this.activeChat.col, chat.id), { [`unread.${me.uid}`]: 0 })
+                            .catch((error) => this.showError(error));
+                    }
+                } else if (this.globalUnread()) {
+                    const last = this.globalMessages[this.globalMessages.length - 1];
+                    this.globalReadAt = last.stamp;
+                    updateDoc(doc(db, 'users', me.uid), { globalReadAt: last.stamp })
+                        .catch((error) => this.showError(error));
+                }
+            }
+            
+            // Долгое нажатие (или правая кнопка мыши) открывает меню сообщения
+            bindMenu(element, msg) {
+                let timer = null;
+                let opened = false;
+                element.addEventListener('click', (e) => {
+                    if (opened) e.preventDefault();
+                    opened = false;
+                }, true);
+                let x = 0, y = 0;
+                const cancel = () => clearTimeout(timer);
+                element.addEventListener('pointerdown', (e) => {
+                    cancel();
+                    opened = false;
+                    if (e.button !== 0) return;
+                    x = e.clientX;
+                    y = e.clientY;
+                    timer = setTimeout(() => {
+                        opened = true;
+                        this.openMenu(msg, x, y);
+                    }, 500);
+                });
+                element.addEventListener('pointermove', (e) => {
+                    if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cancel();
+                });
+                ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => element.addEventListener(type, cancel));
+                element.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    cancel();
+                    this.openMenu(msg, e.clientX, e.clientY);
+                });
+            }
+            
+            openMenu(msg, x, y) {
+                const me = this.state.currentUser;
+                const chat = this.activeChat;
+                const own = msg.sender === me.username;
+                const admin = me.username === ADMIN;
+                
+                this.messageMenu.innerHTML = '';
+                const add = (label, action) => {
+                    const button = this.makeElement('button', 'menu-btn', label);
+                    button.addEventListener('click', () => {
+                        this.closeMenu();
+                        action();
+                    });
+                    this.messageMenu.appendChild(button);
+                };
+                if (!msg.file) add('Копировать', () => navigator.clipboard.writeText(msg.text)
+                    .catch(() => alert('Не удалось скопировать')));
+                if (!msg.file && (own || admin)) add('Изменить', () => this.editMessage(msg, chat));
+                const manager = chat?.col === 'groups' &&
+                    this.isManager(this.groups.find(g => g.id === chat.id));
+                if (own || admin || manager || chat?.col === 'chats') add('Удалить', () => this.deleteMessage(msg, chat));
+                
+                this.messageMenu.style.display = 'flex';
+                this.messageMenu.style.left = `${Math.min(x, window.innerWidth - this.messageMenu.offsetWidth - 5)}px`;
+                this.messageMenu.style.top = `${Math.min(y, window.innerHeight - this.messageMenu.offsetHeight - 5)}px`;
+            }
+            
+            makeContent(msg) {
+                const file = msg.file;
+                if (!file) return this.makeElement('div', '', msg.text);
+                if (file.type === 'audio' && /^data:audio\/(webm|mp4);base64,/.test(file.data)) {
+                    // Тот же плеер при перерисовке, чтобы воспроизведение не обрывалось
+                    let audio = this.audioCache.get(msg.ref.path);
+                    if (!audio) {
+                        audio = this.makeElement('audio', '');
+                        audio.controls = true;
+                        audio.src = file.data;
+                        this.audioCache.set(msg.ref.path, audio);
+                    }
+                    return audio;
+                }
+                const isImage = file.type === 'image' && file.data.startsWith('data:image/jpeg;base64,');
+                const isFile = file.data.startsWith('data:application/octet-stream;base64,');
+                if (!isImage && !isFile) return this.makeElement('div', '', msg.text);
+                
+                const link = this.makeElement('a', 'message-file', isImage ? '' : msg.text);
+                link.href = file.data;
+                link.download = file.name;
+                link.draggable = false;
+                if (isImage) {
+                    const img = this.makeElement('img', 'message-image');
+                    img.src = file.data;
+                    img.alt = file.name;
+                    img.draggable = false;
+                    link.appendChild(img);
+                }
+                return link;
+            }
+            
+            openAttachMenu() {
+                this.messageMenu.innerHTML = '';
+                [['Картинка', this.imageInput], ['Файл', this.fileInput]].forEach(([label, input]) => {
+                    const button = this.makeElement('button', 'menu-btn', label);
+                    button.addEventListener('click', () => {
+                        this.closeMenu();
+                        input.click();
+                    });
+                    this.messageMenu.appendChild(button);
+                });
+                const place = this.attachBtn.getBoundingClientRect();
+                this.messageMenu.style.display = 'flex';
+                this.messageMenu.style.left = `${place.left}px`;
+                this.messageMenu.style.top = `${place.top - this.messageMenu.offsetHeight - 5}px`;
+            }
+            
+            async attach(input, isImage) {
+                const file = input.files[0];
+                input.value = '';
+                if (!file) return;
+                // Запоминаем чат: пока файл читается, пользователь может переключиться
+                const chat = this.activeChat;
+                if (!chat && this.state.currentUser.username !== ADMIN) return;
+                if (!isImage && file.size > 500 * 1024) {
+                    alert('Файл слишком большой: максимум 500 КБ');
+                    return;
+                }
+                try {
+                    const data = isImage ? await this.shrinkImage(file) : await this.readFile(file);
+                    const name = file.name.slice(-100);
+                    this.post(chat, {
+                        text: isImage ? '📷 Фото' : `📎 ${name}`,
+                        file: { type: isImage ? 'image' : 'file', name: isImage ? 'photo.jpg' : name, data }
+                    });
+                } catch (error) {
+                    alert(isImage ? 'Не удалось открыть картинку, попробуйте JPG или PNG' : 'Не удалось прочитать файл');
+                }
+            }
+            
+            // Уменьшаем картинку, пока она не поместится в одну запись базы
+            async shrinkImage(file) {
+                const image = await createImageBitmap(file);
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                for (let side = 1200; ; side *= 0.75) {
+                    const scale = Math.min(1, side / Math.max(image.width, image.height));
+                    canvas.width = Math.max(1, Math.round(image.width * scale));
+                    canvas.height = Math.max(1, Math.round(image.height * scale));
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                    const data = canvas.toDataURL('image/jpeg', 0.75);
+                    if (data.length <= 400000) return data;
+                }
+            }
+            
+            readFile(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve('data:application/octet-stream;base64,' +
+                        reader.result.slice(reader.result.indexOf(',') + 1));
+                    reader.onerror = () => reject(reader.error);
+                    reader.readAsDataURL(file);
+                });
+            }
+            
+            async startRecording() {
+                if (this.voice || !this.state.currentUser) return;
+                if (!this.activeChat && this.state.currentUser.username !== ADMIN) return;
+                this.discardVoice();
+                const voice = { chat: this.activeChat, chunks: [], holding: true };
+                this.voice = voice;
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    // Кнопку отпустили, пока браузер спрашивал доступ к микрофону
+                    if (this.voice !== voice || !voice.holding) {
+                        stream.getTracks().forEach(track => track.stop());
+                        if (this.voice === voice) this.voice = null;
+                        return;
+                    }
+                    const mimeType = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus']
+                        .find(type => MediaRecorder.isTypeSupported(type));
+                    const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+                    voice.recorder = recorder;
+                    recorder.ondataavailable = (e) => voice.chunks.push(e.data);
+                    recorder.onstop = () => {
+                        stream.getTracks().forEach(track => track.stop());
+                        this.finishRecording(voice);
+                    };
+                    recorder.start();
+                    voice.started = Date.now();
+                    this.micBtn.classList.add('recording');
+                    this.showVoiceBar(false, 'Идёт запись... (до 60 секунд)');
+                    voice.timer = setTimeout(() => this.stopRecording(), 60000);
+                } catch (error) {
+                    if (this.voice === voice) this.voice = null;
+                    alert('Нет доступа к микрофону');
+                }
+            }
+            
+            stopRecording() {
+                const voice = this.voice;
+                if (!voice) return;
+                voice.holding = false;
+                clearTimeout(voice.timer);
+                this.micBtn.classList.remove('recording');
+                if (voice.recorder?.state === 'recording') voice.recorder.stop();
+            }
+            
+            finishRecording(voice) {
+                if (this.voice !== voice) return;
+                if (Date.now() - voice.started < 700) {
+                    this.discardVoice();
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (this.voice !== voice) return;
+                    const format = voice.recorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
+                    voice.data = `data:audio/${format};base64,` +
+                        reader.result.slice(reader.result.indexOf('base64,') + 7);
+                    this.voicePreview.src = voice.data;
+                    this.showVoiceBar(true, '');
+                };
+                reader.readAsDataURL(new Blob(voice.chunks));
+            }
+            
+            showVoiceBar(ready, status) {
+                this.voiceBar.style.display = 'flex';
+                this.voiceStatus.textContent = status;
+                [this.voicePreview, this.voiceSendBtn, this.voiceDeleteBtn]
+                    .forEach(el => el.style.display = ready ? '' : 'none');
+            }
+            
+            sendVoice() {
+                const voice = this.voice;
+                if (!voice?.data) return;
+                this.discardVoice();
+                this.post(voice.chat, {
+                    text: '🎤 Голосовое',
+                    file: { type: 'audio', name: 'voice', data: voice.data }
+                }, () => {
+                    // Не получилось отправить: возвращаем запись
+                    if (this.voice || this.activeChat !== voice.chat) return;
+                    this.voice = voice;
+                    this.voicePreview.src = voice.data;
+                    this.showVoiceBar(true, '');
+                });
+            }
+            
+            discardVoice() {
+                const voice = this.voice;
+                this.voice = null;
+                if (voice) {
+                    clearTimeout(voice.timer);
+                    if (voice.recorder?.state === 'recording') voice.recorder.stop();
+                }
+                this.micBtn.classList.remove('recording');
+                this.voicePreview.pause?.();
+                this.voicePreview.removeAttribute?.('src');
+                this.voiceBar.style.display = 'none';
+            }
+            
+            closeMenu() {
+                this.messageMenu.style.display = 'none';
+            }
+            
+            async editMessage(msg, chat) {
+                const text = prompt('Изменить сообщение:', msg.text)?.trim();
+                if (!text || text === msg.text) return;
+                if (text.length > 1000) {
+                    alert('Сообщение должно быть не длиннее 1000 символов');
+                    return;
+                }
+                try {
+                    await updateDoc(msg.ref, { text, edited: true });
+                    if (chat) await this.updatePreview(chat);
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            async deleteMessage(msg, chat) {
+                if (!confirm('Удалить сообщение?')) return;
+                try {
+                    await deleteDoc(msg.ref);
+                    if (chat) await this.updatePreview(chat);
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            // Обновляет последнее сообщение в списке личных переписок
+            async updatePreview(chat) {
+                const snapshot = await getDocs(query(this.messagesOf(chat),
+                    orderBy('time', 'desc'), limit(1)));
+                const last = snapshot.docs[0]?.data();
+                const me = this.state.currentUser;
+                await updateDoc(doc(db, chat.col, chat.id), last ? {
+                    lastText: last.text,
+                    lastSender: [...this.users].find(([, u]) => u.username === last.sender)?.[0] || me.uid,
+                    lastTime: last.time
+                } : { lastText: '', unread: {} });
+            }
+            
+            async clearHistory() {
+                const chat = this.activeChat;
+                if (!confirm('Удалить всю историю этого чата у всех участников?')) return;
+                try {
+                    await this.wipe(chat ? this.messagesOf(chat) : messagesRef);
+                    if (chat && [...this.chats, ...this.groups].some(c => c.id === chat.id)) {
+                        await this.updatePreview(chat);
+                    }
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            renderMessage(msg) {
+                const own = msg.sender === this.state.currentUser.username;
+                const profile = this.profileOf(msg.sender);
+                
+                const row = this.makeElement('div', own ? 'message-row own' : 'message-row');
+                const messageEl = this.makeElement('div', `message ${own ? 'message-user' : 'message-other'}`);
+                messageEl.appendChild(this.makeName('message-sender', profile));
+                messageEl.appendChild(this.makeContent(msg));
+                messageEl.appendChild(this.makeElement('div', 'message-time', (msg.edited ? 'изменено ' : '') + formatTime(new Date(msg.time))));
+                this.bindMenu(messageEl, msg);
+                
+                row.appendChild(this.makeAvatar(profile));
+                row.appendChild(messageEl);
+                this.messagesContainer.appendChild(row);
+                this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+            }
+            
+            sendMessage() {
+                const text = this.messageInput.value.trim();
+                if (!text || !this.state.currentUser) return;
+                
+                if (text.length > 1000) {
+                    alert('Сообщение должно быть не длиннее 1000 символов');
+                    return;
+                }
+                
+                this.messageInput.value = '';
+                this.post(this.activeChat, { text }, () => {
+                    this.messageInput.value = text;
+                });
+            }
+            
+            post(chat, content, onFail = () => {}) {
+                if (!this.state.currentUser) return;
+                const message = {
+                    sender: this.state.currentUser.username,
+                    ...content,
+                    time: serverTimestamp()
+                };
+                const failed = (error) => {
+                    onFail();
+                    alert(`Сообщение не отправлено: ${error.code}`);
+                };
+                
+                if (!chat) {
+                    setDoc(doc(messagesRef), message).catch(failed);
+                    return;
+                }
+                const me = this.state.currentUser.uid;
+                if (chat.col === 'chats' && this.isBlocked(me, chat.otherId)) {
+                    onFail();
+                    alert('Сначала разблокируйте этого человека');
+                    return;
+                }
+                if (chat.col === 'chats' && this.isBlocked(chat.otherId, me)) {
+                    onFail();
+                    alert('Этот человек вас заблокировал');
+                    return;
+                }
+                const members = chat.col === 'chats' ? chat.members
+                    : this.groups.find(g => g.id === chat.id)?.members || [];
+                const unread = {};
+                members.filter(id => id !== me).forEach(id => unread[id] = increment(1));
+                const update = { lastText: content.text, lastSender: me, lastTime: serverTimestamp(), unread };
+                if (chat.col === 'chats') Object.assign(update, { members: chat.members, hidden: [] });
+                const batch = writeBatch(db);
+                batch.set(doc(db, chat.col, chat.id), update, { merge: true });
+                batch.set(doc(this.messagesOf(chat)), message);
+                batch.commit().catch(failed);
+            }
+        }
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', () => {
+            new ChatUI();
+        });
+    </script>
+</body>
+</html>

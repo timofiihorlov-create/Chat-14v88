@@ -4531,14 +4531,44 @@ class House {
             return list;
         }
         const depth = () => history.state?.depth || 0;
-        // записи в истории добавляются только после нажатий: иначе браузер их пропускает
-        document.addEventListener('click', () => setTimeout(() => {
-            for (let i = depth(); i < layers().length; i++) history.pushState({ depth: i + 1 }, '');
-        }, 50), true);
+        let leaving = false;
+        // две запасные записи снизу, чтобы «назад» на списке чатов не закрывал приложение сразу
+        const fill = () => {
+            if (leaving || !shown($('chat-page'))) return;
+            for (let i = depth(); i < layers().length + 2; i++) history.pushState({ depth: i + 1 }, '');
+        };
+        function dialog(text, ok, cancel, action) {
+            $('dialog-text').textContent = text;
+            $('dialog-input').style.display = 'none';
+            const yes = $('dialog-ok'), no = $('dialog-cancel');
+            yes.textContent = ok;
+            no.textContent = cancel;
+            no.style.display = cancel ? '' : 'none';
+            yes.onclick = () => { $('dialog').style.display = 'none'; action?.(); };
+            no.onclick = () => $('dialog').style.display = 'none';
+            $('dialog').style.display = 'flex';
+        }
+        function exit() {
+            leaving = true;
+            if (depth()) history.go(-depth());
+            setTimeout(() => {
+                window.close();
+                // веб-приложению не всегда разрешено закрыть себя самому
+                setTimeout(() => dialog('Смахните назад ещё раз, чтобы выйти', 'Понятно', ''), 300);
+            }, 200);
+        }
+        document.addEventListener('click', (e) => {
+            if (leaving && e.target.closest('#dialog')) return;
+            leaving = false;
+            setTimeout(fill, 50);
+        }, true);
         window.addEventListener('popstate', () => {
+            if (leaving) return;
             const top = layers()[0];
             if (top) top();
-            else history.back();
+            else if (shown($('chat-page'))) dialog('Вы точно хотите закрыть чат?', 'Закрыть', 'Отмена', exit);
+            else return history.back();
+            setTimeout(fill, 50);
         });
     })();
     </script>

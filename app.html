@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <script>if (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Amogus Чат с паролями</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
@@ -136,6 +137,58 @@
         }
         @media (max-height: 500px) { .conversation .emoji-bar { display: none; } .chat-header { padding: 4px 12px; } .conversation-title { min-height: 42px; padding-block: 2px; } }
         @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+        #conversation-name { justify-content: flex-start; }
+        #conversation-name > div { margin-right: auto; }
+        .house-btn { min-height: 30px; padding: 3px 12px; font-size: 18px; }
+        .house-overlay { position: fixed; inset: 0; z-index: 15; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        #house-canvas { display: block; width: 100%; height: 100%; }
+        #house-exit { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+        #joystick { display: none; position: absolute; left: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 120px; height: 120px; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.5); }
+        #joystick-knob { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.85); pointer-events: none; }
+        @media (any-pointer: coarse) { #joystick { display: flex; } }
+        #house-panel { position: absolute; top: calc(64px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+        .house-request { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 0 10px; padding: 10px 14px; border-radius: 16px; background: rgba(18,22,36,.92); pointer-events: auto; }
+        #house-actions { position: absolute; right: 12px; bottom: calc(160px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 55%; }
+        #house-tools { position: absolute; left: 160px; bottom: calc(24px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 58px 58px; gap: 8px; }
+        #house-tools button { width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); background: rgba(18,22,36,.85); color: #fff; font-size: 24px; padding: 0; cursor: pointer; }
+        #house-tools #house-mic.on { background: var(--success); }
+        
+        #house-emojis { position: absolute; left: 12px; right: 12px; bottom: calc(166px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 420px; margin: 0 auto; padding: 8px; border-radius: 18px; background: rgba(18,22,36,.95); z-index: 2; }
+        #house-emojis button { width: 48px; height: 44px; border: none; border-radius: 10px; background: none; font-size: 26px; cursor: pointer; }
+        #house-chat-close { display: none; }
+        /* чат поверх дома */
+        .profile-overlay { z-index: 17; }
+        body.house-chat #chat-page { position: fixed; z-index: 16; top: 0; right: 0; bottom: 0; width: min(440px, 100%); max-width: none; height: auto; margin: 0; padding: 0; }
+        body.house-chat #chat-page .chat-container { border-radius: 0; padding-top: calc(52px + env(safe-area-inset-top)); padding-bottom: env(safe-area-inset-bottom); }
+        body.house-chat #house-chat-close { display: inline-flex; position: fixed; z-index: 16; top: calc(5px + env(safe-area-inset-top)); right: 8px; }
+        body.house-chat .chat-header h2, body.house-chat #current-user, body.house-chat .account-actions, body.house-chat .site-link { display: none; }
+        body.house-chat .sidebar { width: 100%; border-right: none; }
+        body.house-chat .conversation { display: none; }
+        body.house-chat .chat-body.open .sidebar { display: none; }
+        body.house-chat .chat-body.open .conversation { display: flex; }
+        body.house-chat .back-btn { display: block; }
+        .status { margin-left: 6px; font-size: 11px; font-weight: 400; opacity: .7; white-space: nowrap; }
+        .status::before { content: '●'; margin-right: 3px; color: #8b93a7; }
+        .status.online { opacity: 1; }
+        .status.online::before { color: #1fbf6b; }
+        .incoming { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 30; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; max-width: 460px; margin: 0 auto; padding: 14px; border-radius: 18px; background: var(--raised); border: 1px solid var(--primary); box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+        #house-voice { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 12px; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 3px #000; pointer-events: none; }
+        .list-title { margin: 10px 0 2px; color: var(--muted); font-weight: 800; }
+        #blocked-list { max-height: 30vh; overflow-y: auto; margin-bottom: 10px; }
+        #call-list { max-height: 45vh; overflow-y: auto; margin-bottom: 12px; }
+        #call-pill { display: none; position: fixed; z-index: 25; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); white-space: nowrap; min-height: 34px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+        #house-invite { position: absolute; top: calc(44px + env(safe-area-inset-top)); left: 12px; min-height: 34px; padding: 4px 14px; font-size: 14px; }
+        #invite-banner { top: calc(120px + env(safe-area-inset-top)); }
+        #person-body { max-height: 55vh; overflow-y: auto; margin-bottom: 10px; text-align: center; }
+        #person-body .member { text-align: left; }
+        .message-sender { cursor: pointer; }
+        #person-body .btn:disabled { background: var(--raised); color: var(--muted); cursor: default; }
+        #mini-map { position: absolute; top: calc(64px + env(safe-area-inset-top)); right: 12px; width: 130px; height: 130px; border-radius: 14px; border: 2px solid #fff; cursor: pointer; }
+        #big-map { position: absolute; inset: 0; z-index: 5; flex-direction: column; gap: 8px; padding: 12px; background: rgba(8,12,24,.96); }
+        #big-canvas { flex: 1; width: 100%; min-height: 0; border-radius: 14px; touch-action: none; }
+        #settings { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+        #settings input[type=range] { display: block; width: 100%; margin-top: 6px; touch-action: auto; }
+        #dialog { z-index: 40; }
     </style>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121624">
@@ -255,6 +308,87 @@
         </div>
     </div>
 
+    <div id="house-overlay" class="house-overlay" style="display: none;">
+        <canvas id="house-canvas"></canvas>
+        <button id="house-exit" class="btn btn-danger">Выйти из дома</button>
+        <div id="house-voice"></div>
+        <div id="house-panel"></div>
+        <button id="house-invite" class="btn">👥 Пригласить</button>
+        <div id="house-tools">
+            <button id="house-mic" title="Микрофон"></button>
+            <button id="house-settings" title="Настройки">⚙️</button>
+            <button id="house-emoji" title="Эмодзи">😀</button>
+            <button id="house-chat" title="Чаты">💬</button>
+        </div>
+        <div id="house-emojis" style="display: none;"></div>
+        <canvas id="mini-map" style="display: none;"></canvas>
+        <div id="big-map" style="display: none;">
+            <canvas id="big-canvas"></canvas>
+            <div class="profile-actions">
+                <button id="map-mark" class="btn">📍 Поставить метку</button>
+                <button id="map-close" class="btn btn-danger">Закрыть</button>
+            </div>
+        </div>
+        <div id="settings" style="display: none;">
+            <label>Голосовой чат: <span id="set-voice-value"></span><input type="range" id="set-voice" min="0" max="200" step="5"></label>
+            <label>Фоновая музыка: <span id="set-music-value"></span><input type="range" id="set-music" min="0" max="200" step="5"></label>
+            <label class="check"><input type="checkbox" id="set-emoji"> Отключить эмодзи в комнате</label>
+            <small>Музыка: Wikimedia Commons; US Air Force Band; Kevin MacLeod (CC BY, incompetech.com)</small>
+            <button id="settings-close" class="btn">Готово</button>
+        </div>
+        <div id="house-actions"></div>
+        <div id="joystick"><div id="joystick-knob"></div></div>
+    </div>
+
+    <div id="incoming" class="incoming" style="display: none;"></div>
+    <div id="call-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>📞 Звонок</h2></div>
+            <div class="auth-body">
+                <p id="call-status" class="profile-username"></p>
+                <div id="call-list"></div>
+                <p id="call-voice" class="profile-username"></p>
+                <button id="call-mic" class="btn"></button>
+                <button id="call-min" class="btn">Свернуть</button>
+                <button id="call-end" class="btn btn-danger">Завершить</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="house-chat-close" class="btn btn-danger">✕ Закрыть чат</button>
+    <button id="call-pill" class="btn btn-success">📞 Идёт звонок, открыть</button>
+    <div id="invite-banner" class="incoming" style="display: none;"></div>
+    <div id="person-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2 id="person-title"></h2></div>
+            <div class="auth-body">
+                <div id="person-body"></div>
+                <button id="person-close" class="btn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+    <div id="dialog" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-body">
+                <p id="dialog-text" style="text-align: center;"></p>
+                <input type="text" id="dialog-input" class="form-control" maxlength="1000">
+                <div class="profile-actions">
+                    <button id="dialog-ok" class="btn btn-success"></button>
+                    <button id="dialog-cancel" class="btn"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="gs-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>Права участников</h2></div>
+            <div class="auth-body">
+                <select id="gs-channel" class="form-control"></select>
+                <div id="gs-list"></div>
+                <button id="gs-close" class="btn">Готово</button>
+            </div>
+        </div>
+    </div>
     <div id="message-menu" class="message-menu" style="display: none;"></div>
 
     <div id="accounts-overlay" class="profile-overlay" style="display: none;">
@@ -281,7 +415,7 @@
                 </div>
                 <input type="text" id="group-name" class="form-control" maxlength="40" placeholder="Название группы">
                 <div id="group-options">
-                <input type="text" id="group-channels" class="form-control" placeholder="Каналы через запятую (по желанию)">
+                <input type="hidden" id="group-channels">
                 <label class="check"><input type="checkbox" id="group-public"> Публичная (находится в поиске)</label>
                 <input type="text" id="group-tag" class="form-control" maxlength="31" placeholder="&amp;имя_группы">
                 <label class="check"><input type="checkbox" id="group-media"> Участники могут отправлять картинки, файлы и голосовые</label>
@@ -299,6 +433,7 @@
             <div class="auth-header"><h2>Участники</h2></div>
             <div class="auth-body">
                 <div id="members-list"></div>
+                <button id="members-channel" class="btn">Сделать группу каналом</button>
                 <button id="members-add" class="btn btn-success">Добавить участников</button>
                 <button id="members-close" class="btn">Закрыть</button>
             </div>
@@ -326,6 +461,7 @@
                     <input type="file" id="photo-input" accept="image/*" style="display: none;">
                 </div>
                 <div id="profile-username" class="profile-username"></div>
+                <div id="blocked-list"></div>
                 <input type="text" id="profile-name" class="form-control" maxlength="30" placeholder="Отображаемое имя">
                 <div class="emoji-bar" data-target="profile-name"><button type="button" class="emoji-btn">😂</button><button type="button" class="emoji-btn">🤣</button><button type="button" class="emoji-btn">💀</button><button type="button" class="emoji-btn">😭</button><button type="button" class="emoji-btn">❤️</button><button type="button" class="emoji-btn">🔥</button><button type="button" class="emoji-btn">👍</button><button type="button" class="emoji-btn">😎</button></div>
                 <div class="profile-actions">
@@ -340,7 +476,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-        import { getFirestore, collection, doc, getDoc, getDocs, deleteDoc, limit, setDoc, updateDoc, writeBatch, increment, arrayUnion, arrayRemove, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, deleteDoc, limit, setDoc, updateDoc, writeBatch, runTransaction, deleteField, increment, arrayUnion, arrayRemove, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
         // Каждый привязанный аккаунт хранит свой вход отдельно, пароли не сохраняются
         const SLOT = localStorage.getItem('activeAccount') || 'main';
@@ -362,10 +498,20 @@
         const db = getFirestore(app);
         const messagesRef = collection(db, 'messages');
         const ADMIN = 'ReTrain';
+        // Серверы для голоса. Если в мобильной сети не соединяется, добавьте сюда TURN:
+        // { urls: 'turn:адрес:порт', username: 'логин', credential: 'пароль' }
+        const ICE = [
+            { urls: ['stun:stun.relay.metered.ca:80', 'stun:stun.l.google.com:19302'] },
+            { urls: ['turn:standard.relay.metered.ca:80', 'turn:standard.relay.metered.ca:80?transport=tcp', 'turn:standard.relay.metered.ca:443', 'turns:standard.relay.metered.ca:443?transport=tcp'],
+              username: '373e9b63f2d1604b0af6eee5', credential: 'm28Beb9/XdLh/tPK' }
+        ];
         const $ = (id) => document.getElementById(id);
 
         // Firebase требует email, поэтому строим технический адрес из имени
         async function usernameToEmail(username) {
+            if (!crypto.subtle) {
+                throw new Error('Откройте сайт по ссылке, которая начинается с https://');
+            }
             const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(username));
             const hex = [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
             return `${hex.slice(0, 40)}@chat-14v88.firebaseapp.com`;
@@ -450,6 +596,8 @@
                 this.voiceSendBtn = document.getElementById('voice-send-btn');
                 this.voiceDeleteBtn = document.getElementById('voice-delete-btn');
                 this.audioCache = new Map();
+                this.house = new House(this);
+                this.adminName = ADMIN;
                 
                 // Профиль
                 this.profileBtn = document.getElementById('profile-btn');
@@ -521,6 +669,10 @@
                 this.voiceSendBtn.addEventListener('click', () => this.sendVoice());
                 this.voiceDeleteBtn.addEventListener('click', () => this.discardVoice());
                 $('members-close').addEventListener('click', () => $('members-overlay').style.display = 'none');
+                $('members-channel').addEventListener('click', () => {
+                    updateDoc(doc(db, 'groups', this.activeChat.id), { isChannel: true })
+                        .catch(e => this.showError(e));
+                });
                 $('members-add').addEventListener('click', () => {
                     $('members-overlay').style.display = 'none';
                     this.openInvite(this.activeChat.id);
@@ -528,6 +680,21 @@
                 ['switch-btn', 'show-accounts'].forEach(id => $(id).addEventListener('click', () => this.openAccounts()));
                 $('accounts-close').addEventListener('click', () => $('accounts-overlay').style.display = 'none');
                 $('account-add').addEventListener('click', () => useAccount(`acc_${Date.now()}`));
+                $('call-min').addEventListener('click', () => {
+                    $('call-overlay').style.display = 'none';
+                    $('call-pill').style.display = 'inline-flex';
+                });
+                $('call-pill').addEventListener('click', () => this.showCall());
+                $('house-invite').addEventListener('click', () => this.openRoomInvite());
+                $('person-close').addEventListener('click', () => $('person-overlay').style.display = 'none');
+                $('gs-close').addEventListener('click', () => $('gs-overlay').style.display = 'none');
+                $('gs-channel').addEventListener('change', () => this.renderGroupSettings());
+                $('call-end').addEventListener('click', () => this.leaveSession());
+                $('call-mic').addEventListener('click', () => this.voiceCall?.toggleMic());
+                window.addEventListener('pagehide', () => this.leaveSession());
+                document.addEventListener('pointerdown', () => {
+                    [this.voiceCall, this.house].forEach(voice => voice?.peers?.forEach(peer => peer.audio.play().catch(() => {})));
+                });
                 $('create-group-btn').addEventListener('click', () => this.openCreateGroup());
                 $('group-photo-btn').addEventListener('click', () => $('group-photo').click());
                 $('group-photo-remove').addEventListener('click', () => {
@@ -566,7 +733,11 @@
                 this.backBtn.addEventListener('click', () => {
                     this.chatBody.classList.remove('open');
                 });
-                document.addEventListener('visibilitychange', () => this.markRead());
+                document.addEventListener('visibilitychange', () => {
+                    this.setPresence(!document.hidden);
+                    this.markRead();
+                });
+                window.addEventListener('pagehide', () => this.setPresence(false));
             }
             
             showPage(page) {
@@ -641,7 +812,10 @@
                 this.closeProfile();
                 this.closeMenu();
                 this.discardVoice();
-                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay'].forEach(id => $(id).style.display = 'none');
+                this.leaveSession();
+                this.house.leave();
+                $('incoming').style.display = $('invite-banner').style.display = $('person-overlay').style.display = 'none';
+                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay', 'gs-overlay'].forEach(id => $(id).style.display = 'none');
                 this.state.currentUser = null;
                 this.messagesContainer.innerHTML = '';
                 this.chatList.innerHTML = '';
@@ -719,6 +893,7 @@
             }
             
             async handleLogout() {
+                await this.setPresence(false);
                 const list = getAccounts();
                 delete list[SLOT];
                 saveAccounts(list);
@@ -744,18 +919,18 @@
                 this.saveProfile(me).then(() => {
                     if (this.state.currentUser !== me) return;
                     
+                    this.watchSessions();
+                    this.watchInvite(me.uid);
+                    this.setPresence(!document.hidden);
+                    const beat = setInterval(() => { if (!document.hidden) this.setPresence(true); }, 90000);
+                    const check = setInterval(() => { this.refreshPeople(); this.updateSessions(); }, 15000);
+                    this.listeners.push(() => { clearInterval(beat); clearInterval(check); });
+                    
                     this.listeners.push(onSnapshot(collection(db, 'users'), (snapshot) => {
                         this.users = new Map(snapshot.docs.map(d => [d.id, d.data()]));
                         this.globalReadAt = this.users.get(me.uid)?.globalReadAt || null;
                         // Сообщения перерисовываем, только если сменились имя или фото
-                        const key = JSON.stringify([...this.users.values()]
-                            .map(u => [u.username, u.displayName, u.photo]));
-                        if (key !== this.usersKey) {
-                            this.usersKey = key;
-                            this.showHeader();
-                            this.showTitle();
-                            this.showMessages(this.shownMessages);
-                        }
+                        this.refreshPeople();
                         this.renderList();
                         this.markRead();
                     }, (error) => this.showError(error)));
@@ -777,10 +952,20 @@
                         // Группу удалили или вы из неё вышли
                         if (chat?.col === 'groups' && !snapshot.metadata?.fromCache &&
                             !this.groups.some(g => g.id === chat.id)) this.openChat(null);
+                        const inCall = this.groups.find(g => g.id === (this.session?.group || this.session?.id));
+                        if (inCall && this.isCallBanned(inCall, me.uid)) {
+                            this.leaveSession();
+                            notify('Вас выкинули из звонка');
+                        }
+                        this.renderCall();
+                        // Вас удалили: выходим и из голосового канала
+                        if (this.session?.group && !snapshot.metadata?.fromCache &&
+                            !this.groups.some(g => g.id === this.session.group)) this.leaveSession();
                         this.showTitle();
                         this.renderList();
                         this.renderInvite();
                         this.renderMembers();
+                        this.renderGroupSettings();
                         this.markRead();
                     }, (error) => this.showError(error)));
                     this.listeners.push(onSnapshot(query(collection(db, 'groups'),
@@ -813,8 +998,378 @@
                 });
             }
             
+// ---- Звонки и комнаты ----
+            watchSessions() {
+                const me = this.state.currentUser.uid;
+                this.sessions = [];
+                this.listeners.push(onSnapshot(query(collection(db, 'sessions'), where('members', 'array-contains', me)),
+                    (snapshot) => {
+                        this.sessions = snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+                        this.updateSessions();
+                    }, (error) => this.showError(error)));
+            }
+            
+            // Звонок жив, пока хотя бы один участник в сети
+            isLive(session) {
+                return Object.keys(session.sids || {}).some(uid => this.isOnline(this.users.get(uid) || {}));
+            }
+            
+            updateSessions() {
+                const me = this.state.currentUser;
+                if (!me) return;
+                if (this.session) {
+                    const s = this.sessions.find(x => x.id === this.session.id);
+                    if (!s || s.started !== this.session.started) {
+                        this.leaveSession(false);
+                    } else if (s.kind === 'call' && this.voiceCall) {
+                        const others = Object.entries(s.sids).filter(([uid]) => uid !== me.uid);
+                        this.voiceCall.others = new Map(others.map(([uid, sid]) => [uid, { sid }]));
+                        const names = others.map(([uid]) => this.nameOf(this.users.get(uid) || {}));
+                        $('call-status').textContent = names.length ? '' : 'Вызов...';
+                        this.renderCall();
+                        // Собеседник отклонил личный звонок
+                        if (s.col === 'chats' && s.declined.length) {
+                            this.leaveSession();
+                            notify('Звонок отклонён');
+                        }
+                    }
+                }
+                const incoming = this.sessions.find(s => !s.channel && s.from !== me.uid && s.id !== this.session?.id &&
+                    !s.declined.includes(me.uid) && !s.sids[me.uid] && this.isLive(s) &&
+                    !this.isBlocked(me.uid, s.from));
+                const box = $('incoming');
+                box.style.display = incoming ? 'flex' : 'none';
+                box.innerHTML = '';
+                if (!incoming) return;
+                const name = this.nameOf(this.users.get(incoming.from) || {});
+                box.appendChild(this.makeElement('div', '', this.inviteText(name, incoming)));
+                [['Принять', 'btn btn-success', () => this.joinSession(incoming)],
+                    ['Отклонить', 'btn btn-danger', () => updateDoc(doc(db, 'sessions', incoming.id),
+                        { declined: arrayUnion(me.uid) }).catch(e => this.showError(e))]]
+                    .forEach(([label, className, action]) => {
+                        const button = this.makeElement('button', className, label);
+                        button.addEventListener('click', action);
+                        box.appendChild(button);
+                    });
+            }
+            
+            openCallMenu(button) {
+                const chat = this.activeChat;
+                const me = this.state.currentUser.uid;
+                const group = chat.col === 'groups' ? this.groups.find(g => g.id === chat.id) : null;
+                if (!group && (this.isBlocked(me, chat.otherId) || this.isBlocked(chat.otherId, me))) {
+                    return notify('Звонки недоступны из-за блокировки');
+                }
+                const existing = this.sessions.find(s => s.id === chat.id && this.isLive(s));
+                const items = [];
+                if (existing) {
+                    items.push([existing.kind === 'call' ? 'Присоединиться к звонку' : 'Войти в комнату',
+                        () => this.joinSession(existing)]);
+                    if (group && this.isManager(group)) {
+                        items.push([existing.kind === 'call' ? 'Завершить звонок' : 'Закрыть комнату',
+                            () => deleteDoc(doc(db, 'sessions', chat.id)).catch(e => this.showError(e))]);
+                    }
+                } else if (!group || this.isManager(group)) {
+                    items.push([group ? 'Групповой звонок' : 'Обычный звонок', () => this.startSession('call', chat)],
+                        [group ? 'Создать комнату' : 'Позвать в комнату', () => this.startSession('room', chat)]);
+                } else {
+                    return notify('Начать звонок может только владелец или админ группы');
+                }
+                const place = button.getBoundingClientRect();
+                this.showMenu(items, place.right - 220, place.bottom + 5);
+            }
+            
+            // Подпись о комнате для профиля. Частные комнаты не показываются
+            placeText() {
+                const session = this.session;
+                if (!session) return 'В глобальной комнате';
+                if (session.col !== 'groups') return '';
+                const group = this.groups.find(g => g.id === (session.group || session.id));
+                if (!group?.isPublic) return '';
+                const channel = group.channels?.find(c => c.id === session.channel);
+                return channel ? `В комнате ${channel.name} канала ${group.name}` : `В комнате группы ${group.name}`;
+            }
+            
+            async openPerson(username) {
+                const entry = [...this.users].find(([, u]) => u.username === username);
+                if (!entry) return;
+                const [uid, profile] = entry;
+                $('person-title').textContent = this.nameOf(profile);
+                const body = $('person-body');
+                body.innerHTML = '';
+                const photo = this.makeElement('div', 'profile-photo');
+                photo.appendChild(this.makeAvatar(profile));
+                body.appendChild(photo);
+                body.appendChild(this.makeName('profile-username', profile));
+                const place = this.makeElement('div', 'profile-username');
+                body.appendChild(place);
+                $('person-overlay').style.display = 'flex';
+                try {
+                    const data = (await getDoc(doc(db, 'house', uid))).data();
+                    if (data?.place && Date.now() - data.at.toMillis() < 180000) place.textContent = data.place;
+                } catch (error) {
+                    console.warn(error);
+                }
+            }
+            
+            openRoomInvite() {
+                const me = this.state.currentUser.uid;
+                const session = this.house.room && this.session;
+                let ids = this.chats.map(c => c.otherId);
+                if (session) {
+                    ids = session.col === 'chats' ? session.members
+                        : this.groups.find(g => g.id === (session.group || session.id))?.members || [];
+                }
+                $('person-title').textContent = 'Пригласить';
+                const body = $('person-body');
+                body.innerHTML = '';
+                ids = ids.filter(id => id !== me && !this.isBlocked(me, id));
+                ids.forEach(id => {
+                    const inside = !!this.house.others?.has(id);
+                    this.addPerson(body, id, inside ? 'В комнате' : 'Позвать', async (e) => {
+                        const button = e.target;
+                        try {
+                            await setDoc(doc(db, 'invites', id),
+                                { from: me, session: session ? session.id : '', map: this.house.persistent ? 'mega' : this.house.mapKey || '', at: serverTimestamp() });
+                            button.textContent = 'Отправлено';
+                            button.disabled = true;
+                        } catch (error) {
+                            this.showError(error);
+                        }
+                    });
+                    body.lastChild.lastChild.disabled = inside;
+                });
+                if (!ids.length) body.appendChild(this.makeElement('div', 'list-note', 'Пока некого пригласить'));
+                $('person-overlay').style.display = 'flex';
+            }
+            
+            // Приглашения, присланные мне
+            watchInvite(me) {
+                const ref = doc(db, 'invites', me);
+                let latest = 0;
+                this.listeners.push(onSnapshot(ref, async (snap) => {
+                    const turn = ++latest;
+                    const data = snap.data({ serverTimestamps: 'estimate' });
+                    const banner = $('invite-banner');
+                    banner.innerHTML = '';
+                    banner.style.display = 'none';
+                    if (!data || Date.now() - data.at.toMillis() > 120000) return;
+                    const close = () => deleteDoc(ref).catch(e => console.warn(e));
+                    let session = { kind: 'room', col: 'global', map: data.map };
+                    if (data.session) {
+                        try {
+                            session = (await getDoc(doc(db, 'sessions', data.session))).data();
+                        } catch (error) {
+                            console.warn(error);
+                            session = null;
+                        }
+                    }
+                    // Комната уже закрыта или пришло более новое приглашение
+                    if (!session || turn !== latest) return;
+                    banner.innerHTML = '';
+                    banner.appendChild(this.makeElement('div', '',
+                        this.inviteText(this.nameOf(this.users.get(data.from) || {}), session)));
+                    [['Принять', 'btn btn-success', () => { close(); this.acceptInvite(data); }],
+                        ['Отклонить', 'btn btn-danger', close]].forEach(([label, className, action]) => {
+                        const button = this.makeElement('button', className, label);
+                        button.addEventListener('click', action);
+                        banner.appendChild(button);
+                    });
+                    banner.style.display = 'flex';
+                }, (error) => console.warn(error)));
+            }
+            
+            async acceptInvite(data) {
+                const me = this.state.currentUser.uid;
+                try {
+                    if (!data.session) {
+                        if (this.house.me && !this.house.room && this.house.mapKey === data.map) return;
+                        if (!await this.canSwitch('house')) return;
+                        this.house.leave();
+                        this.house.enter(null, data.map);
+                        return;
+                    }
+                    const ref = doc(db, 'sessions', data.session);
+                    const session = (await getDoc(ref)).data();
+                    if (!session) return notify('Комната уже закрыта');
+                    if (!session.members.includes(me)) await updateDoc(ref, { members: arrayUnion(me) });
+                    await this.joinSession({ ...session, id: data.session });
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            // Куда зовут: название группы и голосового канала
+            inviteText(name, session) {
+                const call = session.kind === 'call';
+                if (session.col === 'global') {
+                    return `🏠 ${name} пригласил на карту «${{ hotel: 'Отель', mega: 'Мегаполис' }[session.map] || 'Город'}» в глобальной комнате`;
+                }
+                const group = session.col === 'groups' &&
+                    this.groups.find(g => g.id === (session.group || session.id));
+                if (!group) {
+                    if (call) return `📞 ${name} звонит`;
+                    return `🏠 ${name} зовёт в комнату`;
+                }
+                const channel = group.channels?.find(c => c.id === session.channel);
+                const where = channel ? `${channel.name} канала ${group.name}` : `группы ${group.name}`;
+                return `${call ? '📞' : '🏠'} ${name} зовёт в ${call ? 'звонок' : 'комнату'} ${where}`;
+            }
+            
+            showCall() {
+                $('call-pill').style.display = 'none';
+                $('call-overlay').style.display = 'flex';
+                this.renderCall();
+            }
+            
+            // Можно ли перейти в другой звонок или комнату
+            async canSwitch(id) {
+                if (!this.session) return true;
+                if (this.session.id === id) {
+                    if (this.voiceCall) this.showCall();
+                    return false;
+                }
+                if (!await ask('Текущий звонок оборвётся. Продолжить?')) return false;
+                await this.leaveSession();
+                return true;
+            }
+            
+            isCallBanned(group, uid) {
+                const until = group?.callBans?.[uid];
+                return until === 0 || until > Date.now();
+            }
+            
+            // Заглушённые для всех
+            mutedForAll() {
+                return this.sessions.find(x => x.id === this.session?.id)?.muted || [];
+            }
+            
+            renderCall() {
+                const list = $('call-list');
+                list.innerHTML = '';
+                const s = this.voiceCall && this.sessions.find(x => x.id === this.session?.id);
+                if (!s) return;
+                const me = this.state.currentUser.uid;
+                const group = s.col === 'groups' ? this.groups.find(g => g.id === (s.group || s.id)) : null;
+                const rank = (id) => id === group?.owner ? 0 : group?.admins?.includes(id) ? 1 : 2;
+                const muted = s.muted || [];
+                const fail = (e) => this.showError(e);
+                Object.keys(s.sids).sort((a, b) => rank(a) - rank(b)).forEach(uid => {
+                    const profile = this.users.get(uid) || {};
+                    const row = this.makeElement('div', 'member');
+                    const info = this.makeElement('div', 'member-info');
+                    info.appendChild(this.makeName('chat-item-name', profile));
+                    const role = group ? ['владелец', 'админ', 'участник'][rank(uid)] : 'участник';
+                    info.appendChild(this.makeElement('div', 'chat-item-last', muted.includes(uid) ? `${role} · заглушён для всех` : role));
+                    row.appendChild(this.makeAvatar(profile));
+                    row.appendChild(info);
+                    const add = (label, className, action) => {
+                        const button = this.makeElement('button', `btn role-btn ${className}`, label);
+                        button.addEventListener('click', action);
+                        row.appendChild(button);
+                    };
+                    if (uid !== me) {
+                        add(this.mutedByMe.has(uid) ? 'Включить у себя' : 'Замутить у себя', '', () => {
+                            if (!this.mutedByMe.delete(uid)) this.mutedByMe.add(uid);
+                            this.renderCall();
+                        });
+                        // владельца не трогают, админа — только владелец
+                        if (group && this.isManager(group) && rank(uid) > 0 && (group.owner === me || rank(uid) === 2)) {
+                            add(muted.includes(uid) ? 'Размутить у всех' : 'Замутить у всех', '', () =>
+                                updateDoc(doc(db, 'sessions', s.id), { muted: (muted.includes(uid) ? arrayRemove : arrayUnion)(uid) })
+                                    .catch(fail));
+                            add('Выкинуть на 5 мин', 'btn-danger', () => this.kickFromCall(group, s, uid, Date.now() + 300000));
+                            add('Выкинуть навсегда', 'btn-danger', () => this.kickFromCall(group, s, uid, 0));
+                        }
+                    }
+                    list.appendChild(row);
+                });
+            }
+            
+            async kickFromCall(group, session, uid, until) {
+                if (!await ask(until ? 'Выкинуть из звонка на 5 минут?' : 'Запретить звонки этому участнику навсегда?')) return;
+                try {
+                    await updateDoc(doc(db, 'groups', group.id), { [`callBans.${uid}`]: until });
+                    await updateDoc(doc(db, 'sessions', session.id), { [`sids.${uid}`]: deleteField() });
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            async startSession(kind, chat) {
+                if (!await this.canSwitch(chat.id)) return;
+                const me = this.state.currentUser.uid;
+                const members = chat.col === 'chats' ? chat.members
+                    : this.groups.find(g => g.id === chat.id).members;
+                const session = { id: chat.id, kind, col: chat.col, from: me, members,
+                    sids: {}, declined: [], started: Date.now() };
+                try {
+                    const { id, ...data } = session;
+                    await setDoc(doc(db, 'sessions', id), data);
+                    await this.joinSession(session);
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            async joinSession(session) {
+                const me = this.state.currentUser.uid;
+                const group = session.col === 'groups' && this.groups.find(g => g.id === (session.group || session.id));
+                if (this.isCallBanned(group, me)) return notify('Вам запрещён вход в звонки этой группы');
+                if (!await this.canSwitch(session.id)) return;
+                this.mutedByMe = new Set();
+                this.house.leave();
+                this.session = session;
+                const sid = Math.random().toString(36).slice(2);
+                try {
+                    await updateDoc(doc(db, 'sessions', session.id), { [`sids.${me}`]: sid });
+                } catch (error) {
+                    this.session = null;
+                    return this.showError(error);
+                }
+                $('incoming').style.display = 'none';
+                if (session.kind === 'room') {
+                    // Однушка для двоих, большой дом для группы
+                    this.house.enter({ id: session.id, area: session.col === 'chats' ? '3' : 'main' });
+                    // В комнате по звонку микрофон включается сразу
+                    this.house.toggleMic();
+                } else {
+                    this.voiceCall = new VoiceCall(this, me, sid);
+                    $('call-overlay').style.display = 'flex';
+                    this.voiceCall.toggleMic();
+                    this.updateSessions();
+                }
+            }
+            
+            // remove = false, если звонок уже удалён или заменён
+            async leaveSession(remove = true) {
+                const session = this.session;
+                if (!session) return;
+                this.session = null;
+                const me = this.state.currentUser?.uid;
+                this.voiceCall?.close();
+                this.voiceCall = null;
+                $('call-overlay').style.display = 'none';
+                $('call-pill').style.display = 'none';
+                this.house.leave();
+                if (!remove || !me) return;
+                const ref = doc(db, 'sessions', session.id);
+                try {
+                    await runTransaction(db, async (transaction) => {
+                        const data = (await transaction.get(ref)).data();
+                        if (!data) return;
+                        const left = Object.keys(data.sids).filter(uid => uid !== me);
+                        // Личный звонок завершается для обоих, комната — когда все вышли
+                        if (!left.length || (data.kind === 'call' && data.col === 'chats')) transaction.delete(ref);
+                        else transaction.update(ref, { [`sids.${me}`]: deleteField() });
+                    });
+                } catch (error) {
+                    console.warn(error);
+                }
+            }
+            
             showError(error) {
-                alert(`Ошибка Firebase: ${error.code || error.message}`);
+                notify(`Ошибка Firebase: ${error.code || error.message}`);
             }
             
             readMessages(snapshot) {
@@ -846,6 +1401,37 @@
                 return el;
             }
             
+            // В сети тот, чей чат открыт и отмечался недавно
+            isOnline(profile) {
+                if (profile.username === this.state.currentUser?.username) return true;
+                return !!profile.lastSeen && Date.now() - profile.lastSeen.toMillis() < 200000;
+            }
+            
+            // Перерисовывает имена, если сменились имя, фото или статус
+            refreshPeople() {
+                const key = JSON.stringify([...this.users.values()]
+                    .map(u => [u.username, u.displayName, u.photo, this.isOnline(u)]));
+                if (key === this.usersKey) return;
+                this.usersKey = key;
+                const box = this.messagesContainer;
+                const top = box.scrollTop;
+                const atBottom = box.scrollHeight - top - box.clientHeight < 40;
+                this.showHeader();
+                this.showTitle();
+                this.showMessages(this.shownMessages);
+                // Не сбиваем чтение старых сообщений
+                if (!atBottom) box.scrollTop = top;
+                this.renderList();
+                this.renderMembers();
+            }
+            
+            setPresence(online) {
+                const me = this.state.currentUser;
+                if (!me) return Promise.resolve();
+                return updateDoc(doc(db, 'users', me.uid), { lastSeen: online ? serverTimestamp() : null })
+                    .catch(error => console.warn(error));
+            }
+            
             makeAvatar(profile, photo = profile.photo) {
                 if (photo) {
                     const img = this.makeElement('img', 'avatar');
@@ -863,6 +1449,10 @@
                 const el = this.makeElement('div', className, this.nameOf(profile));
                 if (profile.username) el.appendChild(this.makeElement('span', 'tag', `#${profile.username}`));
                 if (profile.tag) el.appendChild(this.makeElement('span', 'tag', `&${profile.tag}`));
+                if (profile.username) {
+                    const online = this.isOnline(profile);
+                    el.appendChild(this.makeElement('span', online ? 'status online' : 'status', online ? 'в сети' : 'не в сети'));
+                }
                 if (profile.username === ADMIN) el.appendChild(this.makeElement('span', 'admin-tag', 'админ'));
                 return el;
             }
@@ -920,6 +1510,26 @@
                         this.renderMembers();
                     });
                 }
+                if (!chat) {
+                    const home = this.makeElement('button', 'btn house-btn', '🏠');
+                    home.title = 'Войти в дом';
+                    home.addEventListener('click', async () => {
+                        const go = async (map) => {
+                            if (!await this.canSwitch('house')) return;
+                            this.house.leave();
+                            this.house.enter(null, map);
+                        };
+                        const place = home.getBoundingClientRect();
+                        this.showMenu([['🏙️ Город', () => go('')], ['🏨 Отель', () => go('hotel')], ['🌆 Мегаполис', () => go('mega')]], place.left, place.bottom + 5);
+                    });
+                    this.conversationName.appendChild(home);
+                }
+                if (chat && !(group && this.isChannel(group))) {
+                    const phone = this.makeElement('button', 'btn house-btn', '📞');
+                    phone.title = 'Позвонить';
+                    phone.addEventListener('click', () => this.openCallMenu(phone));
+                    this.conversationName.appendChild(phone);
+                }
                 if (chat || me.username === ADMIN) {
                     const button = this.makeElement('button', 'btn dots-btn', '⋮');
                     button.addEventListener('click', () => this.openChatMenu(button));
@@ -927,12 +1537,102 @@
                 }
                 this.renderChannels(group);
                 const media = !chat ? me.username === ADMIN
-                    : !group || group.allowMedia || this.isManager(group);
+                    : true;
                 this.attachBtn.style.display = this.micBtn.style.display = media ? '' : 'none';
+                this.applyPerms();
             }
             
             groupProfile(g) {
                 return { displayName: g?.name || 'Группа', photo: g?.photo, tag: g?.tag };
+            }
+            
+// ---- Права участников и частные каналы ----
+            permsOf(group, channel) {
+                const own = group.perms?.[channel || 'general'] || {};
+                const media = group.allowMedia !== false;
+                return { write: true, photo: media, file: media, voice: media, emoji: true, talk: true, ...own };
+            }
+            
+            // Владельцу и админам можно всё
+            can(key, chat = this.activeChat) {
+                if (chat?.col !== 'groups') return true;
+                const group = this.groups.find(g => g.id === chat.id);
+                if (!group) return false;
+                return this.isManager(group) || this.permsOf(group, chat.channel)[key];
+            }
+            
+            canTalk(uid) {
+                const session = this.session;
+                if (session?.col !== 'groups') return true;
+                const group = this.groups.find(g => g.id === (session.group || session.id));
+                if (!group || group.owner === uid || group.admins?.includes(uid)) return true;
+                return this.permsOf(group, session.channel).talk;
+            }
+            
+            seesChannel(group, id) {
+                const list = group.private?.[id];
+                return !list || this.isManager(group) || list.includes(this.state.currentUser.uid);
+            }
+            
+            applyPerms() {
+                const write = this.can('write');
+                this.messageInput.disabled = this.sendBtn.disabled = !write;
+                this.messageInput.placeholder = write ? 'Введите сообщение...' : 'Писать здесь нельзя';
+                document.querySelector('.conversation .emoji-bar').style.display = write && this.can('emoji') ? '' : 'none';
+                if (this.activeChat?.col !== 'groups') return;
+                this.attachBtn.style.display = this.can('photo') || this.can('file') ? '' : 'none';
+                this.micBtn.style.display = this.can('voice') ? '' : 'none';
+            }
+            
+            openGroupSettings(group) {
+                this.settingsId = group.id;
+                const select = $('gs-channel');
+                select.innerHTML = '';
+                const channels = this.isChannel(group) ? group.channels || [] : [];
+                [{ id: 'general', name: this.isChannel(group) ? 'общий' : 'Вся группа' }, ...channels].forEach(c => {
+                    const option = this.makeElement('option', '', c.name);
+                    option.value = c.id;
+                    select.appendChild(option);
+                });
+                select.style.display = this.isChannel(group) ? '' : 'none';
+                select.value = this.activeChat?.channel || 'general';
+                $('gs-overlay').style.display = 'flex';
+                this.renderGroupSettings();
+            }
+            
+            renderGroupSettings() {
+                if ($('gs-overlay').style.display === 'none') return;
+                const group = this.groups.find(g => g.id === this.settingsId);
+                if (!group || !this.isManager(group)) return void ($('gs-overlay').style.display = 'none');
+                const id = $('gs-channel').value || 'general';
+                const type = group.channels?.find(c => c.id === id)?.type;
+                const voice = type === 'call' || type === 'room';
+                const perms = this.permsOf(group, id);
+                const labels = { write: 'Писать сообщения', photo: 'Отправлять фото', file: 'Отправлять файлы',
+                    voice: 'Отправлять голосовые', emoji: 'Эмодзи', talk: 'Говорить в звонке' };
+                const list = $('gs-list');
+                list.innerHTML = '';
+                const check = (text, on, change) => {
+                    const label = this.makeElement('label', 'check');
+                    const box = document.createElement('input');
+                    box.type = 'checkbox';
+                    box.checked = on;
+                    box.addEventListener('change', () => change(box.checked));
+                    label.appendChild(box);
+                    label.appendChild(this.makeElement('span', '', text));
+                    list.appendChild(label);
+                };
+                const save = (data) => updateDoc(doc(db, 'groups', group.id), data).catch(e => this.showError(e));
+                // голосовому каналу важно только право говорить
+                Object.keys(labels).filter(key => voice ? key === 'talk' : key !== 'talk' || !this.isChannel(group))
+                    .forEach(key => check(labels[key], perms[key],
+                        (value) => save({ [`perms.${id}`]: { ...perms, [key]: value } })));
+                const members = group.private?.[id];
+                if (!members) return;
+                list.appendChild(this.makeElement('div', 'list-title', '🔒 Доступ в частный канал'));
+                group.members.filter(uid => uid !== group.owner && !group.admins?.includes(uid)).forEach(uid =>
+                    check(this.nameOf(this.users.get(uid) || {}), members.includes(uid),
+                        (value) => save({ [`private.${id}`]: (value ? arrayUnion : arrayRemove)(uid) })));
             }
             
             openChatMenu(button) {
@@ -949,14 +1649,17 @@
                         if (chat.channel) {
                             items.push(['Удалить канал', () => this.deleteChannel(group, chat.channel)]);
                         }
-                        items.push(['Изменить группу', () => this.openCreateGroup(group)],
+                        (group.channels || []).filter(c => c.type === 'call' || c.type === 'room').forEach(c =>
+                            items.push([`Удалить голосовой «${c.name}»`, () => this.deleteChannel(group, c.id)]));
+                        items.push(['⚙️ Настройки', () => this.openGroupSettings(group)],
+                            ['Изменить группу', () => this.openCreateGroup(group)],
                             ['Очистить историю', () => this.clearHistory()]);
                     }
                     if (group.owner === me) {
                         items.push(['Удалить группу', () => this.deleteGroup(group)]);
                     } else {
-                        items.push(['Выйти из группы', () => {
-                            if (!confirm('Выйти из группы?')) return;
+                        items.push(['Выйти из группы', async () => {
+                            if (!await ask('Выйти из группы?')) return;
                             this.openChat(null);
                             updateDoc(doc(db, 'groups', group.id), { members: arrayRemove(me), admins: arrayRemove(me) }).catch(fail);
                         }]);
@@ -1000,7 +1703,7 @@
             }
             
             async deleteGroup(group) {
-                if (!confirm('Удалить группу вместе со всеми сообщениями?')) return;
+                if (!await ask('Удалить группу вместе со всеми сообщениями?')) return;
                 try {
                     for (const channel of [null, ...(group.channels || []).map(c => c.id)]) {
                         await this.wipe(this.messagesOf({ col: 'groups', id: group.id, channel }));
@@ -1120,9 +1823,70 @@
                         });
                         row.appendChild(button);
                     }
+                    // владельца не трогают, админа может убрать только владелец
+                    if (this.isManager(group) && id !== me && rank(id) > 0 && (group.owner === me || rank(id) === 2)) {
+                        [['Удалить', false], ['В чёрный список', true]].forEach(([label, ban]) => {
+                            const button = this.makeElement('button', 'btn btn-danger role-btn', label);
+                            button.addEventListener('click', () => this.removeMember(group, id, ban));
+                            row.appendChild(button);
+                        });
+                    }
                     list.appendChild(row);
                 });
+                if (group.owner === me && group.banned?.length) {
+                    list.appendChild(this.makeElement('div', 'list-title', 'Чёрный список'));
+                    group.banned.forEach(id => this.addPerson(list, id, 'Убрать', () =>
+                        updateDoc(doc(db, 'groups', group.id), { banned: arrayRemove(id) })
+                            .catch(e => this.showError(e))));
+                }
+                const callBanned = Object.keys(group.callBans || {}).filter(id => this.isCallBanned(group, id));
+                if (this.isManager(group) && callBanned.length) {
+                    list.appendChild(this.makeElement('div', 'list-title', 'Чёрный список звонков'));
+                    callBanned.forEach(id => this.addPerson(list, id,
+                        group.callBans[id] ? 'Убрать (5 мин)' : 'Убрать (навсегда)', () =>
+                        updateDoc(doc(db, 'groups', group.id), { [`callBans.${id}`]: deleteField() })
+                            .catch(e => this.showError(e))));
+                }
+                $('members-channel').style.display = this.isManager(group) && !this.isChannel(group) ? '' : 'none';
                 $('members-add').style.display = this.isManager(group) ? '' : 'none';
+            }
+            
+            addPerson(list, uid, label, action) {
+                const profile = this.users.get(uid) || {};
+                const row = this.makeElement('div', 'member');
+                const info = this.makeElement('div', 'member-info');
+                info.appendChild(this.makeName('chat-item-name', profile));
+                const button = this.makeElement('button', 'btn role-btn', label);
+                button.addEventListener('click', action);
+                row.appendChild(this.makeAvatar(profile));
+                row.appendChild(info);
+                row.appendChild(button);
+                list.appendChild(row);
+            }
+            
+            async removeMember(group, uid, ban) {
+                if (!await ask(ban ? 'Удалить и занести в чёрный список?' : 'Удалить из группы?')) return;
+                const change = { members: arrayRemove(uid) };
+                if (group.owner === this.state.currentUser.uid) change.admins = arrayRemove(uid);
+                if (ban) change.banned = arrayUnion(uid);
+                updateDoc(doc(db, 'groups', group.id), change).catch(e => this.showError(e));
+            }
+            
+            // Заблокированные люди в профиле
+            renderBlocked() {
+                const list = $('blocked-list');
+                const me = this.state.currentUser.uid;
+                list.innerHTML = '';
+                const blocked = this.users.get(me)?.blocked || [];
+                if (blocked.length) list.appendChild(this.makeElement('div', 'list-title', 'Заблокированные'));
+                blocked.forEach(uid => this.addPerson(list, uid, 'Разблокировать', async () => {
+                    try {
+                        await updateDoc(doc(db, 'users', me), { blocked: arrayRemove(uid) });
+                        this.renderBlocked();
+                    } catch (error) {
+                        this.showError(error);
+                    }
+                }));
             }
             
             openInvite(id) {
@@ -1143,7 +1907,7 @@
                     ? [...this.users].filter(([, u]) => u.username.toLowerCase().includes(text) ||
                         this.nameOf(u).toLowerCase().includes(text)).map(([id]) => id)
                     : this.chats.map(c => c.otherId);
-                ids.filter(id => !group.members.includes(id)).slice(0, 20).forEach(id => {
+                ids.filter(id => !group.members.includes(id) && !group.banned?.includes(id)).slice(0, 20).forEach(id => {
                     this.addItem(this.users.get(id) || {}, 'Пригласить', 0, false, () => {
                         updateDoc(doc(db, 'groups', group.id), { members: arrayUnion(id) })
                             .catch(e => this.showError(e));
@@ -1162,13 +1926,17 @@
                     : collection(db, chat.col, chat.id, 'messages');
             }
             
+            isChannel(group) {
+                return !!group && (!!group.isChannel || !!group.channels?.length);
+            }
+            
             renderChannels(group) {
                 const bar = $('channel-bar');
                 bar.innerHTML = '';
-                const channels = group?.channels || [];
-                const manager = this.isManager(group);
-                bar.style.display = group && (channels.length || manager) ? 'flex' : 'none';
-                if (!group) return;
+                const channels = (group?.channels || []).filter(c => this.seesChannel(group, c.id));
+                bar.style.display = this.isChannel(group) ? 'flex' : 'none';
+                if (!this.isChannel(group)) return;
+                const isText = (c) => !c.type || c.type === 'text';
                 // Открытый канал удалили
                 const current = this.activeChat.channel;
                 if (current && !channels.some(c => c.id === current)) return this.openGroup(group.id);
@@ -1176,24 +1944,76 @@
                     const button = this.makeElement('button', active ? 'channel-btn active' : 'channel-btn', label);
                     button.addEventListener('click', action);
                     bar.appendChild(button);
+                    return button;
                 };
-                [{ id: null, name: 'общий' }, ...channels].forEach(c =>
-                    add(`# ${c.name}`, c.id === current, () => this.openGroup(group.id, c.id)));
-                if (manager) add('+ канал', false, () => {
-                    const name = prompt('Название канала:')?.trim().slice(0, 30);
-                    if (!name) return;
-                    updateDoc(doc(db, 'groups', group.id),
-                        { channels: arrayUnion({ id: `c${Date.now()}`, name }) })
-                        .catch(e => this.showError(e));
+                [{ id: null, name: 'общий' }, ...channels].forEach(c => {
+                    if (isText(c)) return add(`${group.private?.[c.id] ? '🔒 ' : '# '}${c.name}`, c.id === current, () => this.openGroup(group.id, c.id));
+                    add(`${group.private?.[c.id] ? '🔒' : ''}${c.type === 'room' ? '🏠' : '🔊'} ${c.name}`, false, () => this.joinVoice(group, c));
                 });
+                if (this.isManager(group)) {
+                    const plus = add('+ канал', false, () => {
+                        const place = plus.getBoundingClientRect();
+                        this.showMenu([['# Текстовый канал', () => this.addChannel(group.id, 'text')],
+                            ['🔊 Голосовой: звонок', () => this.addChannel(group.id, 'call')],
+                            ['🏠 Голосовой: большая комната', () => this.addChannel(group.id, 'room')]],
+                            place.left, place.bottom + 5);
+                    });
+                }
+            }
+            
+            async addChannel(groupId, type) {
+                const name = (await askText('Название канала:'))?.trim().slice(0, 30);
+                if (!name) return;
+                const closed = await ask('Сделать канал частным? Его увидят только те, кого вы добавите.', { ok: 'Частный', cancel: 'Открытый' });
+                const id = `c${Date.now()}`;
+                const data = { channels: arrayUnion({ id, name, type }) };
+                if (closed) data[`private.${id}`] = [this.state.currentUser.uid];
+                updateDoc(doc(db, 'groups', groupId), data)
+                    .then(() => {
+                        const group = this.groups.find(g => g.id === groupId);
+                        if (closed && group) {
+                            this.openGroupSettings(group);
+                            $('gs-channel').value = id;
+                            this.renderGroupSettings();
+                        }
+                    })
+                    .catch(e => this.showError(e));
+            }
+            
+            // Голосовой канал: любой участник может зайти, первый его открывает
+            async joinVoice(group, channel) {
+                const me = this.state.currentUser.uid;
+                const id = `${group.id}__${channel.id}`;
+                if (this.isCallBanned(group, me)) return notify('Вам запрещён вход в звонки этой группы');
+                if (!await this.canSwitch(id)) return;
+                const ref = doc(db, 'sessions', id);
+                const fresh = { id, kind: channel.type, col: 'groups', group: group.id, channel: channel.id,
+                    from: me, members: group.members, sids: {}, declined: [], started: Date.now() };
+                try {
+                    const current = (await getDoc(ref)).data();
+                    let session = current && this.isLive(current) ? { ...current, id } : null;
+                    if (!session) {
+                        const { id: _, ...data } = fresh;
+                        await setDoc(ref, data);
+                        session = fresh;
+                    } else if (!session.members.includes(me)) {
+                        await updateDoc(ref, { members: arrayUnion(me) });
+                    }
+                    await this.joinSession(session);
+                } catch (error) {
+                    this.showError(error);
+                }
             }
             
             async deleteChannel(group, id) {
-                if (!confirm('Удалить канал вместе с сообщениями?')) return;
+                if (!await ask('Удалить канал вместе с сообщениями?')) return;
                 try {
                     await this.wipe(this.messagesOf({ col: 'groups', id: group.id, channel: id }));
                     await updateDoc(doc(db, 'groups', group.id),
-                        { channels: group.channels.filter(c => c.id !== id) });
+                        { isChannel: true, channels: group.channels.filter(c => c.id !== id) });
+                    if (this.sessions.some(x => x.id === `${group.id}__${id}`)) {
+                        await deleteDoc(doc(db, 'sessions', `${group.id}__${id}`));
+                    }
                 } catch (error) {
                     this.showError(error);
                 }
@@ -1239,6 +2059,7 @@
                 this.profileUsername.textContent = `#${profile.username}`;
                 this.profileError.textContent = '';
                 this.showPhotoPreview();
+                this.renderBlocked();
                 this.profileOverlay.style.display = 'flex';
             }
             
@@ -1314,9 +2135,11 @@
                         g.name.toLowerCase().includes(search)).slice(0, 20);
                     groups.forEach(g => {
                         const joined = g.members.includes(me);
-                        this.addItem(this.groupProfile(g), joined ? 'Вы участник' : 'Вступить в группу', 0, false,
+                        const banned = g.banned?.includes(me);
+                        this.addItem(this.groupProfile(g), banned ? 'Вы в чёрном списке' : joined ? 'Вы участник' : 'Вступить в группу', 0, false,
                             async () => {
                                 try {
+                                    if (banned) return;
                                     if (!joined) await updateDoc(doc(db, 'groups', g.id), { members: arrayUnion(me) });
                                     this.openGroup(g.id);
                                 } catch (error) {
@@ -1433,7 +2256,7 @@
                     this.messageMenu.appendChild(button);
                 };
                 if (!msg.file) add('Копировать', () => navigator.clipboard.writeText(msg.text)
-                    .catch(() => alert('Не удалось скопировать')));
+                    .catch(() => notify('Не удалось скопировать')));
                 if (!msg.file && (own || admin)) add('Изменить', () => this.editMessage(msg, chat));
                 const manager = chat?.col === 'groups' &&
                     this.isManager(this.groups.find(g => g.id === chat.id));
@@ -1478,7 +2301,7 @@
             
             openAttachMenu() {
                 this.messageMenu.innerHTML = '';
-                [['Картинка', this.imageInput], ['Файл', this.fileInput]].forEach(([label, input]) => {
+                [['Картинка', this.imageInput, 'photo'], ['Файл', this.fileInput, 'file']].filter(item => this.can(item[2])).forEach(([label, input]) => {
                     const button = this.makeElement('button', 'menu-btn', label);
                     button.addEventListener('click', () => {
                         this.closeMenu();
@@ -1500,7 +2323,7 @@
                 const chat = this.activeChat;
                 if (!chat && this.state.currentUser.username !== ADMIN) return;
                 if (!isImage && file.size > 500 * 1024) {
-                    alert('Файл слишком большой: максимум 500 КБ');
+                    notify('Файл слишком большой: максимум 500 КБ');
                     return;
                 }
                 try {
@@ -1511,7 +2334,7 @@
                         file: { type: isImage ? 'image' : 'file', name: isImage ? 'photo.jpg' : name, data }
                     });
                 } catch (error) {
-                    alert(isImage ? 'Не удалось открыть картинку, попробуйте JPG или PNG' : 'Не удалось прочитать файл');
+                    notify(isImage ? 'Не удалось открыть картинку, попробуйте JPG или PNG' : 'Не удалось прочитать файл');
                 }
             }
             
@@ -1572,7 +2395,7 @@
                     voice.timer = setTimeout(() => this.stopRecording(), 60000);
                 } catch (error) {
                     if (this.voice === voice) this.voice = null;
-                    alert('Нет доступа к микрофону');
+                    notify('Нет доступа к микрофону');
                 }
             }
             
@@ -1644,10 +2467,10 @@
             }
             
             async editMessage(msg, chat) {
-                const text = prompt('Изменить сообщение:', msg.text)?.trim();
+                const text = (await askText('Изменить сообщение:', msg.text))?.trim();
                 if (!text || text === msg.text) return;
                 if (text.length > 1000) {
-                    alert('Сообщение должно быть не длиннее 1000 символов');
+                    notify('Сообщение должно быть не длиннее 1000 символов');
                     return;
                 }
                 try {
@@ -1659,7 +2482,7 @@
             }
             
             async deleteMessage(msg, chat) {
-                if (!confirm('Удалить сообщение?')) return;
+                if (!await ask('Удалить сообщение?')) return;
                 try {
                     await deleteDoc(msg.ref);
                     if (chat) await this.updatePreview(chat);
@@ -1670,6 +2493,7 @@
             
             // Обновляет последнее сообщение в списке личных переписок
             async updatePreview(chat) {
+                if (chat.channel && this.groups.find(g => g.id === chat.id)?.private?.[chat.channel]) return;
                 const snapshot = await getDocs(query(this.messagesOf(chat),
                     orderBy('time', 'desc'), limit(1)));
                 const last = snapshot.docs[0]?.data();
@@ -1683,7 +2507,7 @@
             
             async clearHistory() {
                 const chat = this.activeChat;
-                if (!confirm('Удалить всю историю этого чата у всех участников?')) return;
+                if (!await ask('Удалить всю историю этого чата у всех участников?')) return;
                 try {
                     await this.wipe(chat ? this.messagesOf(chat) : messagesRef);
                     if (chat && [...this.chats, ...this.groups].some(c => c.id === chat.id)) {
@@ -1700,7 +2524,11 @@
                 
                 const row = this.makeElement('div', own ? 'message-row own' : 'message-row');
                 const messageEl = this.makeElement('div', `message ${own ? 'message-user' : 'message-other'}`);
-                messageEl.appendChild(this.makeName('message-sender', profile));
+                const sender = this.makeName('message-sender', profile);
+                sender.addEventListener('click', (e) => {
+                    if (!e.defaultPrevented) this.openPerson(profile.username);
+                });
+                messageEl.appendChild(sender);
                 messageEl.appendChild(this.makeContent(msg));
                 messageEl.appendChild(this.makeElement('div', 'message-time', (msg.edited ? 'изменено ' : '') + formatTime(new Date(msg.time))));
                 this.bindMenu(messageEl, msg);
@@ -1716,7 +2544,7 @@
                 if (!text || !this.state.currentUser) return;
                 
                 if (text.length > 1000) {
-                    alert('Сообщение должно быть не длиннее 1000 символов');
+                    notify('Сообщение должно быть не длиннее 1000 символов');
                     return;
                 }
                 
@@ -1728,6 +2556,13 @@
             
             post(chat, content, onFail = () => {}) {
                 if (!this.state.currentUser) return;
+                const right = content.file ? { image: 'photo', file: 'file', audio: 'voice' }[content.file.type] : 'write';
+                if (!this.can(right, chat) ||
+                    (!content.file && !this.can('emoji', chat) && /\p{Extended_Pictographic}/u.test(content.text))) {
+                    onFail();
+                    notify(right === 'write' && this.can('write', chat) ? 'Эмодзи здесь запрещены' : 'Это здесь запрещено');
+                    return;
+                }
                 const message = {
                     sender: this.state.currentUser.username,
                     ...content,
@@ -1735,7 +2570,7 @@
                 };
                 const failed = (error) => {
                     onFail();
-                    alert(`Сообщение не отправлено: ${error.code}`);
+                    notify(`Сообщение не отправлено: ${error.code}`);
                 };
                 
                 if (!chat) {
@@ -1745,12 +2580,12 @@
                 const me = this.state.currentUser.uid;
                 if (chat.col === 'chats' && this.isBlocked(me, chat.otherId)) {
                     onFail();
-                    alert('Сначала разблокируйте этого человека');
+                    notify('Сначала разблокируйте этого человека');
                     return;
                 }
                 if (chat.col === 'chats' && this.isBlocked(chat.otherId, me)) {
                     onFail();
-                    alert('Этот человек вас заблокировал');
+                    notify('Этот человек вас заблокировал');
                     return;
                 }
                 const members = chat.col === 'chats' ? chat.members
@@ -1760,13 +2595,1772 @@
                 const update = { lastText: content.text, lastSender: me, lastTime: serverTimestamp(), unread };
                 if (chat.col === 'chats') Object.assign(update, { members: chat.members, hidden: [] });
                 const batch = writeBatch(db);
-                batch.set(doc(db, chat.col, chat.id), update, { merge: true });
+                const hidden = chat.channel && this.groups.find(g => g.id === chat.id)?.private?.[chat.channel];
+                if (!hidden) batch.set(doc(db, chat.col, chat.id), update, { merge: true });
                 batch.set(doc(this.messagesOf(chat)), message);
                 batch.commit().catch(failed);
             }
         }
 
-        // Инициализация приложения
+        // Новогодний дом: вид сверху, все игроки видят друг друга
+        const W = 1400, H = 1060, R = 18;
+        // Контур дома: центр с крыльями и крыльцом
+        let SHAPE = [[500,80],[900,80],[900,260],[1280,260],[1280,640],[1200,640],[1200,960],[900,960],[900,760],[800,760],
+            [800,920],[600,920],[600,760],[500,760],[500,960],[200,960],[200,640],[120,640],[120,260],[500,260]];
+        const wall = (x1, y1, x2, y2) => [Math.min(x1,x2) - 11, Math.min(y1,y2) - 11, Math.abs(x2-x1) + 22, Math.abs(y2-y1) + 22];
+        let WALLS = [...SHAPE.map((p, i) => wall(...p, ...SHAPE[(i + 1) % SHAPE.length])).filter((w, i) => i !== 10),
+            ...[[800,920,740,920],[660,920,600,920],[500,260,500,470],[500,570,500,660],[900,260,900,470],[900,570,900,660],[500,420,640,420],[760,420,900,420],
+            [200,640,300,640],[400,640,500,640],[900,640,1000,640],[1100,640,1200,640],[500,750,500,760],[900,750,900,760],
+            [600,760,640,760],[760,760,800,760]].map(s => wall(...s))];
+        // x, y, ширина, высота, предмет (сквозь него нельзя пройти)
+        let THINGS = [[132,390,62,130,'fire'],[300,385,70,140,'sofa'],[140,273,160,40,'books'],[665,135,70,70,'tree'],
+            [540,200,42,42,'gift'],[820,205,46,38,'gift'],[1123,283,145,120,'bed'],[935,273,110,46,'wardrobe'],
+            [290,735,130,100,'table'],[215,895,220,50,'counter'],[1105,855,64,64,'gift'],[1053,897,52,44,'gift'],[1140,780,42,42,'gift']];
+        
+        let WORLD = { x: -1100, y: -150, w: 3600, h: 1950 };
+        // Пять домов в ряд вдоль аллеи, двери смотрят на неё
+        let CABINS = [-1000,-300,400,1100,1800]
+            .map((x, i) => ({ id: String(i + 1), x, y: 1270, w: 600, h: 460, door: wall(x + 230, 1270, x + 370, 1270) }));
+        CABINS.forEach(({ x, y }) => {
+            WALLS.push(wall(x, y, x, y + 460), wall(x + 600, y, x + 600, y + 460), wall(x, y + 460, x + 600, y + 460),
+                wall(x, y, x + 219, y), wall(x + 381, y, x + 600, y));
+            THINGS.push([x + 30, y + 30, 160, 40, 'books'], [x + 14, y + 325, 145, 120, 'bed'], [x + 522, y + 150, 62, 130, 'fire'],
+                [x + 370, y + 125, 70, 140, 'sofa'], [x + 235, y + 295, 130, 100, 'table']);
+        });
+        // Места для действий: где стоять и где окажется персонаж
+        let SPOTS = [
+            { kind: 'sit', x: 335, y: 455, angle: Math.PI },
+            { kind: 'lie', x: 1233, y: 343, angle: 0 },
+            { kind: 'fire', room: 'main', x: 165, y: 455 },
+            { kind: 'light', room: 'main', x: 870, y: 615, wx: 900, wy: 615 },
+            ...CABINS.flatMap(c => [
+                { kind: 'sit', x: c.x + 405, y: c.y + 195, angle: 0 },
+                { kind: 'lie', x: c.x + 127, y: c.y + 385, angle: 0 },
+                { kind: 'fire', room: c.id, x: c.x + 553, y: c.y + 215 },
+                { kind: 'light', room: c.id, x: c.x + 420, y: c.y + 32, wx: c.x + 420, wy: c.y }])];
+        
+        const inCabin = (c, x, y) => x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h;
+        
+        const TILE = 600;
+        function paintHouse(left, top) {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = TILE;
+            const g = canvas.getContext('2d', { willReadFrequently: true });
+            g.translate(-left, -top);
+            let seed = 7;
+            const rnd = (a = 1) => (seed = seed * 16807 % 2147483647) / 2147483647 * a;
+            const box = (color, x, y, w, h, r = 0) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+            const dot = (color, x, y, rx, ry = rx) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+            const line = (color, width, x1, y1, x2, y2) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+            const shade = (on) => { g.shadowColor = on ? 'rgba(20,8,0,.55)' : 'transparent'; g.shadowBlur = on ? 14 : 0; g.shadowOffsetX = g.shadowOffsetY = on ? 6 : 0; };
+            const solid = (...args) => { shade(true); box(...args); shade(false); };
+            
+            // снег и ели на улице
+            box('#dbe7f3', WORLD.x, WORLD.y, WORLD.w, WORLD.h);
+            for (let i = 0; i < 8000; i++) dot(rnd() > .5 ? '#fff' : '#c6d6ea', WORLD.x + rnd(WORLD.w), WORLD.y + rnd(WORLD.h), 1 + rnd(3));
+            const path = (x, y, w, h) => {
+                box('#8d8a86', x, y, w, h, 6);
+                for (let i = 0; i < w * h / 700; i++) {
+                    dot(`hsl(30,6%,${50 + rnd(26)}%)`, x + 12 + rnd(w - 24), y + 10 + rnd(h - 20), 8 + rnd(7), 6 + rnd(5));
+                }
+            };
+            path(WORLD.x, 1040, WORLD.w, 150);
+            path(640, 920, 120, 130);
+            CABINS.forEach(c => path(c.x + 240, 1180, 120, 95));
+            const tree = (x, y) => {
+                dot('rgba(40,60,100,.25)', x + 12, y + 14, 46);
+                [['#173d2c',46],['#21543a',34],['#2d6b49',22],['#eef6ff',7]].forEach(([color, radius], level) => {
+                    for (let i = 0; i < 9; i++) {
+                        const a = i * .7 + level;
+                        dot(color, x + Math.cos(a) * radius * .45, y + Math.sin(a) * radius * .45, radius * .55);
+                    }
+                });
+            };
+            for (let x = -1040; x < 2450; x += 170) {
+                if (x < 20 || x > 1350) tree(x + rnd(60), 920 - rnd(60));
+                if (x < 0 || x > 1400) tree(x + rnd(60), 500 + rnd(200));
+                if (x < 350 || x > 1050) tree(x + rnd(60), 40 + rnd(160));
+            }
+            [-350, 350, 1050, 1750].forEach(x => {
+                box('#3a3f4b', x + 22, 1180, 8, 60);
+                dot('rgba(255,214,120,.3)', x + 26, 1180, 46);
+                dot('#ffd978', x + 26, 1180, 11);
+            });
+            
+            CABINS.forEach((c) => {
+                for (let y = c.y; y < c.y + c.h; y += 26) {
+                    box(`hsl(26,48%,${31 + rnd(9)}%)`, c.x, y, c.w, Math.min(26, c.y + c.h - y));
+                    line('rgba(25,10,0,.55)', 1.5, c.x, y, c.x + c.w, y);
+                    for (let i = 0; i < 16; i++) {
+                        const gx = c.x + rnd(c.w - 60), gy = y + 4 + rnd(18);
+                        line('rgba(45,20,5,.22)', 1, gx, gy, gx + rnd(60), gy);
+                    }
+                }
+                solid('#8e2630', c.x + 210, c.y + 130, 180, 150, 6);
+                g.strokeStyle = '#e2bd6a';
+                g.lineWidth = 4;
+                g.strokeRect(c.x + 222, c.y + 142, 156, 126);
+            });
+            const outline = () => { g.beginPath(); SHAPE.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); };
+            shade(true); g.fillStyle = '#4b2c17'; outline(); g.fill(); shade(false);
+            g.save();
+            outline();
+            g.clip();
+            // паркет с волокнами и сучками
+            for (let y = 80; y < H; y += 26) {
+                for (let x = -rnd(160); x < W; ) {
+                    const len = 90 + rnd(130);
+                    box(`hsl(${24 + rnd(7)},${44 + rnd(10)}%,${29 + rnd(12)}%)`, x, y, len, 26);
+                    for (let i = 0; i < 4; i++) {
+                        const gy = y + 3 + rnd(20), gx = x + rnd(len * .4);
+                        line(`rgba(45,20,5,${.12 + rnd(.2)})`, .7 + rnd(), gx, gy, gx + rnd(len * .6), gy + rnd(4) - 2);
+                    }
+                    if (rnd() > .7) dot('rgba(50,22,6,.55)', x + rnd(len), y + 13, 5, 2.5);
+                    line('rgba(25,10,0,.6)', 1.5, x, y, x, y + 26);
+                    x += len;
+                }
+                line('rgba(25,10,0,.55)', 1.5, 0, y, W, y);
+                line('rgba(255,220,170,.1)', 1, 0, y + 2, W, y + 2);
+            }
+            // плитка на кухне
+            for (let x = 200; x < 500; x += 40) for (let y = 640; y < 960; y += 40) {
+                box((x + y) / 40 % 2 ? '#d9cbb2' : '#8f4b3a', x, y, Math.min(40, 500 - x), 40);
+                line('rgba(60,30,20,.35)', 2, x, y, x + 40, y);
+                line('rgba(60,30,20,.35)', 2, x, y, x, y + 40);
+            }
+            const rug = (x, y, w, h, color) => {
+                for (let i = x + 4; i < x + w; i += 8) line('#e9d9b4', 2, i, y - 7, i, y + h + 7);
+                solid(color, x, y, w, h, 4);
+                [10, 20].forEach((m, i) => { g.strokeStyle = i ? '#1f4a38' : '#e2bd6a'; g.lineWidth = 4; g.strokeRect(x + m, y + m, w - m * 2, h - m * 2); });
+                for (let i = 0; i < w * h / 40; i++) box('rgba(255,255,255,.08)', x + rnd(w), y + rnd(h), 2, 2);
+                g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(Math.PI / 4);
+                box('#e2bd6a', -24, -24, 48, 48); box('#7c1d24', -15, -15, 30, 30);
+                g.restore();
+            };
+            rug(200, 370, 230, 180, '#8e2630');
+            rug(590, 250, 220, 130, '#25566b');
+            rug(600, 500, 200, 170, '#8e2630');
+            rug(960, 450, 240, 130, '#4a3563');
+            box('#5d6b3a', 650, 865, 100, 36, 8);
+            // тёплый свет
+            [[190,450],[700,200],[1090,450],[700,590],[320,800],[1050,800]].forEach(([x, y]) => {
+                const light = g.createRadialGradient(x, y, 10, x, y, 260);
+                light.addColorStop(0, 'rgba(255,190,90,.25)');
+                light.addColorStop(1, 'rgba(255,190,90,0)');
+                box(light, x - 260, y - 260, 520, 520);
+            });
+            g.restore();
+            
+            // бревенчатые стены
+            WALLS.forEach(([x, y, w, h]) => {
+                const flat = w > h;
+                solid('#4a2813', x, y, w, h, 9);
+                box('#80502c', x + (flat ? 2 : 4), y + (flat ? 4 : 2), flat ? w - 4 : 11, flat ? 11 : h - 4, 6);
+                for (let i = 30; i < (flat ? w : h) - 10; i += 45 + rnd(30)) {
+                    flat ? line('#32180a', 2, x + i, y + 2, x + i, y + h - 2) : line('#32180a', 2, x + 2, y + i, x + w - 2, y + i);
+                }
+            });
+            SHAPE.forEach(([x, y]) => { dot('#3a1f0e', x, y, 15); dot('#a8734a', x, y, 10); dot('#80502c', x, y, 5); });
+            // окна
+            [[640,80],[760,80],[310,260],[1090,260],[120,330],[120,580],[1280,350],[1280,550],[340,960],[1050,960]].forEach(([x, y]) => {
+                const flat = [80,260,960].includes(y);
+                box('#e8d3ae', x - (flat ? 34 : 10), y - (flat ? 10 : 34), flat ? 68 : 20, flat ? 20 : 68, 4);
+                box('#9fd4f5', x - (flat ? 29 : 5), y - (flat ? 5 : 29), flat ? 58 : 10, flat ? 10 : 58, 2);
+                flat ? line('#e8d3ae', 3, x, y - 6, x, y + 6) : line('#e8d3ae', 3, x - 6, y, x + 6, y);
+            });
+            
+            THINGS.forEach(([x, y, w, h, type]) => {
+                if (type === 'gift') {
+                    const color = ['#b3242f','#1f6f8b','#2e7d4f','#7b3fa0'][Math.floor(rnd(4))];
+                    solid(color, x, y, w, h, 5);
+                    box('#f4cf58', x + w / 2 - 4, y, 8, h); box('#f4cf58', x, y + h / 2 - 4, w, 8);
+                    dot('#ffe27a', x + w / 2 - 7, y + h / 2, 8, 5); dot('#ffe27a', x + w / 2 + 7, y + h / 2, 8, 5); dot('#c99b22', x + w / 2, y + h / 2, 4);
+                } else if (type === 'fire') {
+                    solid('#8a8079', x, y, w, h, 6);
+                    for (let i = 0; i < 26; i++) box(`hsl(20,8%,${38 + rnd(30)}%)`, x + rnd(w - 16), y + rnd(h - 12), 16, 11, 4);
+                    box('#1b100b', x + 16, y + 25, w - 16, h - 50, 6);
+                    [50, 66, 82].forEach(dy => line('#5a2f14', 9, x + 25, y + dy - 6, x + 55, y + dy + 8));
+                } else if (type === 'sofa') {
+                    solid('#2f5d46', x, y, w, h, 16);
+                    box('#3f7a5c', x + 4, y + 16, w - 24, h / 2 - 18, 10); box('#3f7a5c', x + 4, y + h / 2 + 2, w - 24, h / 2 - 18, 10);
+                    box('#264b38', x + w - 18, y + 4, 16, h - 8, 8);
+                    dot('#c8453e', x + 34, y + 34, 15, 13); dot('#e2bd6a', x + 34, y + h - 34, 15, 13);
+                } else if (type === 'bed') {
+                    solid('#5b341b', x, y, w, h, 8);
+                    box('#f2ede4', x + 6, y + 6, w - 12, h - 12, 8);
+                    box('#a92f38', x + 6, y + 6, w - 55, h - 12, 8);
+                    for (let i = x + 18; i < x + w - 60; i += 24) line('#e7b7a8', 3, i, y + 8, i, y + h - 8);
+                    box('#fff', x + w - 42, y + 14, 30, 40, 10); box('#fff', x + w - 42, y + h - 54, 30, 40, 10);
+                } else if (type === 'table') {
+                    [[x + 35, y - 18], [x + 95, y - 18], [x + 35, y + h + 18], [x + 95, y + h + 18]].forEach(([cx, cy]) => solid('#6b3d1f', cx - 18, cy - 15, 36, 30, 9));
+                    solid('#9a6438', x, y, w, h, 14);
+                    box('#f3ead9', x + 14, y + 10, w - 28, h - 20, 8);
+                    dot('#fff', x + 65, y + 50, 26); dot('#b4652a', x + 65, y + 50, 19, 14); dot('#d98c48', x + 61, y + 46, 9, 6);
+                    [[30,30],[100,30],[30,70],[100,70]].forEach(([a, b]) => { dot('#fff', x + a, y + b, 10); dot('#c9d6e0', x + a, y + b, 6); });
+                } else if (type === 'tree') {
+                    const cx = x + 50, cy = y + 50;
+                    dot('rgba(10,30,10,.4)', cx + 10, cy + 12, 72);
+                    [['#12402a',72],['#1b5638',56],['#256c47',40],['#318257',24]].forEach(([color, radius], level) => {
+                        g.fillStyle = color; g.beginPath();
+                        for (let i = 0; i < 28; i++) {
+                            const a = i / 28 * 6.283 + level * .3, r = i % 2 ? radius * .7 : radius;
+                            g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+                        }
+                        g.fill();
+                    });
+                } else {
+                    solid('#5a3218', x, y, w, h, 5);
+                    if (type === 'books') for (let i = x + 6; i < x + w - 10; i += 11) box(`hsl(${rnd(360)},45%,45%)`, i, y + 6, 9, h - 12, 2);
+                    if (type === 'wardrobe') { line('#32180a', 3, x + w / 2, y + 4, x + w / 2, y + h - 4); dot('#e2bd6a', x + w / 2 - 8, y + h / 2, 3); dot('#e2bd6a', x + w / 2 + 8, y + h / 2, 3); }
+                    if (type === 'counter') {
+                        box('#c9c2b8', x + 3, y + 3, w - 6, h - 6, 4);
+                        [30, 68].forEach(a => { dot('#333', x + a, y + 25, 14); dot('#777', x + a, y + 25, 7); });
+                        box('#8fa4ad', x + 130, y + 9, 60, 32, 10); dot('#555', x + 160, y + 12, 4);
+                    }
+                }
+            });
+            return canvas;
+        }
+        
+        
+// ---- Отель: яркая карта с холлом и номерами ----
+        const CITY = { WALLS, THINGS, SHAPE, WORLD, CABINS, SPOTS };
+        // основной цвет, светлый, пол
+        const ROOM_COLORS = [['#e8556d','#ffd3da','#fff1f3'], ['#12a594','#bdf0e8','#eefcf9'], ['#7c5cd6','#ded3ff','#f5f2ff'],
+            ['#f08c2e','#ffe0b8','#fff6ea'], ['#3a9d4a','#cbeecb','#f1fbf0']];
+        const HOTEL = (() => {
+            const WORLD = { x: -1000, y: 340, w: 3260, h: 1340 };
+            const SHAPE = [[100,420],[1300,420],[1300,1000],[100,1000]];
+            const CABINS = [-920,-300,320,940,1560]
+                .map((x, i) => ({ id: `h${i + 1}`, x, y: 1140, w: 600, h: 460, door: wall(x + 230, 1140, x + 370, 1140) }));
+            const WALLS = [wall(100,420,1300,420), wall(100,420,100,1000), wall(1300,420,1300,1000),
+                wall(100,1000,560,1000), wall(840,1000,1300,1000), wall(-940,1000,100,1000), wall(1300,1000,2180,1000),
+                wall(-940,1000,-940,1140), wall(2180,1000,2180,1140)];
+            const THINGS = [[560,480,280,70,'desk'], [640,690,120,120,'fountain'], [125,460,75,220,'bar'], [1140,450,130,120,'piano'],
+                [220,740,70,140,'sofa','#e8556d'], [1110,740,70,140,'sofa','#12a594'], [330,770,90,80,'coffee','#f08c2e'], [980,770,90,80,'coffee','#7c5cd6'],
+                [225,445,70,70,'plant'], [1045,445,70,70,'plant'], [130,900,70,70,'plant'], [1200,900,70,70,'plant']];
+            const SPOTS = [{ kind: 'sit', x: 255, y: 810, angle: 0 }, { kind: 'sit', x: 1145, y: 810, angle: Math.PI },
+                { kind: 'light', room: 'main', x: 880, y: 965, wx: 880, wy: 1000 }];
+            CABINS.forEach((c, i) => {
+                const { x, y } = c, color = ROOM_COLORS[i][0];
+                WALLS.push(wall(x, y, x, y + 460), wall(x + 600, y, x + 600, y + 460), wall(x, y + 460, x + 600, y + 460),
+                    wall(x, y, x + 219, y), wall(x + 381, y, x + 600, y));
+                THINGS.push([x + 30, y + 30, 160, 40, 'tv', color], [x + 14, y + 325, 145, 120, 'bed', color],
+                    [x + 522, y + 150, 62, 130, 'fire', color], [x + 370, y + 125, 70, 140, 'sofa', color],
+                    [x + 235, y + 295, 130, 100, 'coffee', color], [x + 515, y + 370, 70, 70, 'plant']);
+                SPOTS.push({ kind: 'sit', x: x + 405, y: y + 195, angle: 0 }, { kind: 'lie', x: x + 127, y: y + 385, angle: 0 },
+                    { kind: 'fire', room: c.id, x: x + 553, y: y + 215 }, { kind: 'light', room: c.id, x: x + 420, y: y + 32, wx: x + 420, wy: y });
+            });
+            return { WALLS, THINGS, SHAPE, WORLD, CABINS, SPOTS };
+        })();
+        const useMap = (map) => ({ WALLS, THINGS, SHAPE, WORLD, CABINS, SPOTS } = map);
+        
+        function paintHotel(left, top, map = HOTEL) {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = TILE;
+            const g = canvas.getContext('2d', { willReadFrequently: true });
+            g.translate(-left, -top);
+            const box = (color, x, y, w, h, r = 0) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+            const dot = (color, x, y, r) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+            const solid = (...args) => {
+                g.shadowColor = 'rgba(40,10,60,.35)'; g.shadowBlur = 14; g.shadowOffsetX = g.shadowOffsetY = 6;
+                box(...args);
+                g.shadowColor = 'transparent';
+            };
+            const diamond = (color, x, y, r) => { g.fillStyle = color; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill(); };
+            box('#1d1b4b', left, top, TILE, TILE);
+            for (let i = 0; i < 250; i++) dot(['#ffd166','#8fd8ea','#ff8fab'][i % 3], -1000 + i * 733 % 3260, 340 + i * 419 % 1340, 1.5 + i % 3);
+            // мраморный пол холла с ромбами
+            const lobby = map === HOTEL;
+            if (lobby) {
+            for (let x = 100; x < 1300; x += 60) {
+                for (let y = 420; y < 1000; y += 60) box((x + y) / 60 % 2 ? '#fdf3e3' : '#f6e2c4', x, y, 60, Math.min(60, 1000 - y));
+            }
+            for (let x = 160; x < 1300; x += 120) for (let y = 480; y < 1000; y += 120) diamond('#c9973f', x, y, 9);
+            }
+            // коридор и красная дорожка
+            const from = lobby ? -940 : 0, to = lobby ? 2180 : 6200;
+            box('#5b3a9b', from, 1000, to - from, 140);
+            for (let x = from + 30; x < to - 20; x += 70) { diamond('#f4c95d', x, 1070, 22); diamond('#e8556d', x, 1070, 11); }
+            box('#f4c95d', from, 1022, to - from, 4); box('#f4c95d', from, 1114, to - from, 4);
+            if (lobby) {
+                box('#c8293f', 630, 550, 140, 450);
+                box('#f4c95d', 638, 550, 5, 450); box('#f4c95d', 757, 550, 5, 450);
+            } else {
+                box('#2a8c65', 5, 1015, 70, 110, 8);
+                g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center';
+                g.fillText('← ВЫХОД', 40, 1075);
+            }
+            map.CABINS.forEach((c, i) => {
+                const [main, light, floor] = ROOM_COLORS[i % 5];
+                for (let x = 0; x < 600; x += 50) for (let y = 0; y < 460; y += 50) box((x + y) / 50 % 2 ? floor : light, c.x + x, c.y + y, 50, Math.min(50, 460 - y));
+                box(main, c.x + 195, c.y + 125, 200, 165, 80);
+                box(light, c.x + 213, c.y + 143, 164, 129, 62);
+                diamond(main, c.x + 295, c.y + 207, 34);
+            });
+            map.WALLS.forEach(([x, y, w, h]) => {
+                solid('#fffaf0', x, y, w, h, 7);
+                box('#c9973f', w > h ? x + 3 : x + 8, w > h ? y + 8 : y + 3, w > h ? w - 6 : 6, w > h ? 6 : h - 6, 3);
+            });
+            // картины на верхней стене холла
+            (lobby ? [240,380,470,900,1000,1090] : []).forEach((x, i) => {
+                box('#c9973f', x, 408, 60, 28, 4);
+                box(ROOM_COLORS[i % 5][0], x + 5, 413, 50, 18, 2);
+                dot('#fff6cc', x + 18, 419, 5);
+            });
+            map.THINGS.forEach(([x, y, w, h, type, color]) => {
+                const cx = x + w / 2, cy = y + h / 2;
+                if (type === 'desk') {
+                    solid('#8a2846', x, y, w, h, 20);
+                    box('#f4c95d', x + 8, y + 8, w - 16, h - 32, 10);
+                    box('#1d1b4b', x + 85, y + 12, 46, 26, 4); box('#8fd8ea', x + 89, y + 16, 38, 18, 2);
+                    dot('#fff', x + 205, y + 25, 11); dot('#e8556d', x + 205, y + 25, 4);
+                    g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center';
+                    g.fillText('РЕСЕПШЕН', cx, y + h - 7);
+                } else if (type === 'fountain') {
+                    solid('#d9d2c5', x, y, w, h, 60);
+                    dot('#3bb4e8', cx, cy, 48); dot('#7fd4f5', cx, cy, 32); dot('#d9d2c5', cx, cy, 14); dot('#fff', cx, cy, 7);
+                    for (let i = 0; i < 12; i++) dot('#e9fbff', cx + Math.cos(i * .52) * 24, cy + Math.sin(i * .52) * 24, 3);
+                } else if (type === 'bar') {
+                    solid('#6b3a1f', x, y, w, h, 10);
+                    box('#f4c95d', x + w - 12, y + 6, 7, h - 12, 3);
+                    for (let i = 0; i < 8; i++) dot(ROOM_COLORS[i % 5][0], x + 24, y + 20 + i * 26, 9);
+                    [40, 110, 180].forEach(d => { dot('#8a2846', x + w + 22, y + d, 16); dot('#e8556d', x + w + 22, y + d, 10); });
+                } else if (type === 'piano') {
+                    solid('#141420', x, y, w, h, 40);
+                    box('#fff', x + 10, y + h - 34, w - 20, 24, 3);
+                    for (let i = x + 18; i < x + w - 16; i += 10) box('#141420', i, y + h - 34, 4, 14);
+                } else if (type === 'sofa') {
+                    solid(color, x, y, w, h, 20);
+                    box('rgba(255,255,255,.28)', x + 5, y + 16, w - 24, h / 2 - 19, 10); box('rgba(255,255,255,.28)', x + 5, y + h / 2 + 3, w - 24, h / 2 - 19, 10);
+                    box('rgba(0,0,0,.25)', x + w - 17, y + 5, 14, h - 10, 8);
+                    dot('#f4c95d', x + 28, y + 32, 12);
+                } else if (type === 'bed') {
+                    solid('#6b3a1f', x, y, w, h, 12);
+                    box('#fff', x + 6, y + 6, w - 12, h - 12, 10);
+                    box(color, x + 6, y + 6, w - 55, h - 12, 10);
+                    for (let i = 0; i < 6; i++) diamond('rgba(255,255,255,.55)', x + 25 + (i % 3) * 30, y + 38 + Math.floor(i / 3) * 44, 9);
+                    box('#f1ecff', x + w - 42, y + 14, 30, 40, 10); box('#f1ecff', x + w - 42, y + h - 54, 30, 40, 10);
+                } else if (type === 'plant') {
+                    solid('#c8643b', x + 10, y + 10, 50, 50, 25);
+                    for (let i = 0; i < 9; i++) dot(i % 2 ? '#35b36f' : '#1f8a55', x + 35 + Math.cos(i * .7) * 19, y + 35 + Math.sin(i * .7) * 19, 15);
+                    for (let i = 0; i < 5; i++) dot(['#ff5d8f','#ffd166','#fff'][i % 3], x + 35 + Math.cos(i * 1.26) * 16, y + 35 + Math.sin(i * 1.26) * 16, 5);
+                } else if (type === 'fire') {
+                    solid('#4a3560', x, y, w, h, 12);
+                    box(color, x + 6, y + 8, 6, h - 16, 3);
+                    box('#160d22', x + 16, y + 22, w - 26, h - 44, 8);
+                } else if (type === 'tv') {
+                    solid('#6b3a1f', x, y, w, h, 8);
+                    box('#10131f', x + 25, y + 6, w - 50, 26, 4);
+                    ['#e8556d','#f4c95d','#35b36f','#3bb4e8'].forEach((c, i) => box(c, x + 30 + i * 25, y + 11, 25, 16));
+                } else {
+                    solid('#fff', x, y, w, h, 30);
+                    box(color, x + 10, y + 10, w - 20, h - 20, 22);
+                    dot('#fff', cx - 12, cy, 10); dot('#f4c95d', cx + 14, cy + 4, 9);
+                }
+            });
+            return canvas;
+        }
+        
+        
+// ---- Мегаполис: улицы, парки, особняк и десять небоскрёбов по десять квартир ----
+        const block = (i, j) => ({ x: i * 900 + 200, y: j * 900 + 200 });
+        const TOWERS = [[1,1],[3,1],[5,1],[1,3],[5,3],[1,5],[3,5],[5,5],[2,2],[4,4]].map(([i, j], n) => ({ n: n + 1, i, j, ...block(i, j) }));
+        const blockKind = (i, j) => i === 3 && j === 3 ? 'mansion'
+            : TOWERS.some(t => t.i === i && t.j === j) ? 'tower' : (i + j) % 3 === 0 ? 'park' : 'houses';
+        function homeFurniture(THINGS, SPOTS, c, color) {
+            const { x, y, id } = c;
+            THINGS.push([x + 30, y + 30, 160, 40, 'tv', color], [x + 14, y + 325, 145, 120, 'bed', color], [x + 522, y + 150, 62, 130, 'fire', color],
+                [x + 370, y + 125, 70, 140, 'sofa', color], [x + 235, y + 295, 130, 100, 'coffee', color]);
+            SPOTS.push({ kind: 'sit', x: x + 405, y: y + 195, angle: 0 }, { kind: 'lie', x: x + 127, y: y + 385, angle: 0 },
+                { kind: 'fire', room: id, x: x + 553, y: y + 215 }, { kind: 'light', room: id, x: x + 420, y: y + 32, wx: x + 420, wy: y });
+        }
+        const homeWalls = ({ x, y, w, h }) => [wall(x, y, x, y + h), wall(x + w, y, x + w, y + h), wall(x, y + h, x + w, y + h),
+            wall(x, y, x + 219, y), wall(x + 381, y, x + w, y)];
+        const MEGA = (() => {
+            const at = block(3, 3);
+            const mansion = { id: 'mansion', x: at.x + 50, y: at.y + 90, w: 600, h: 520, label: 'Особняк', door: wall(at.x + 280, at.y + 90, at.x + 420, at.y + 90) };
+            const WALLS = homeWalls(mansion), THINGS = [[mansion.x + 440, mansion.y + 390, 130, 120, 'piano']], SPOTS = [];
+            homeFurniture(THINGS, SPOTS, mansion, '#c9973f');
+            for (let i = 0; i < 7; i++) {
+                for (let j = 0; j < 7; j++) {
+                    const { x, y } = block(i, j), kind = blockKind(i, j);
+                    if (kind === 'tower') THINGS.push([x + 150, y + 90, 400, 420, 'block']);
+                    if (kind === 'houses') THINGS.push([x + 60, y + 60, 260, 240, 'block'], [x + 380, y + 380, 260, 240, 'block']);
+                    if (kind === 'park') THINGS.push([x + 260, y + 260, 180, 180, 'block']);
+                }
+            }
+            return { WALLS, THINGS, SPOTS, SHAPE: [], CABINS: [mansion], WORLD: { x: 0, y: 0, w: 6500, h: 6500 } };
+        })();
+        function towerMap(n) {
+            const CABINS = Array.from({ length: 10 }, (_, i) => ({ id: `f${(n - 1) * 10 + i + 1}`, label: `№${(n - 1) * 10 + i + 1}`,
+                x: i * 620, y: 1140, w: 600, h: 460, door: wall(i * 620 + 230, 1140, i * 620 + 370, 1140) }));
+            const WALLS = [wall(0, 1000, 6200, 1000), wall(0, 1000, 0, 1140), wall(6200, 1000, 6200, 1140)], THINGS = [], SPOTS = [];
+            CABINS.forEach((c, i) => {
+                WALLS.push(...homeWalls(c));
+                homeFurniture(THINGS, SPOTS, c, ROOM_COLORS[i % 5][0]);
+            });
+            return { WALLS, THINGS, SPOTS, CABINS, SHAPE: [[0,1000],[6200,1000],[6200,1140],[0,1140]], WORLD: { x: -100, y: 900, w: 6400, h: 780 } };
+        }
+        const mapOf = (key) => key === 'hotel' ? HOTEL : key === 'mega' ? MEGA : key.startsWith('tower_') ? towerMap(+key.slice(6)) : CITY;
+        
+        function paintMega(left, top) {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = TILE;
+            const g = canvas.getContext('2d', { willReadFrequently: true });
+            g.translate(-left, -top);
+            const box = (color, x, y, w, h, r = 0) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+            const dot = (color, x, y, r) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+            const tree = (x, y) => { dot('rgba(0,0,0,.25)', x + 8, y + 10, 36); dot('#1f6b3a', x, y, 36); dot('#2f8a4a', x - 6, y - 6, 24); dot('#57ad62', x - 10, y - 10, 11); };
+            const windows = (x, y, w, h, color) => { for (let a = x + 20; a < x + w - 30; a += 44) for (let b = y + 20; b < y + h - 30; b += 44) box(color, a, b, 24, 24, 3); };
+            box('#b9bec8', left, top, TILE, TILE);
+            for (let k = 0; k <= 7; k++) {
+                box('#3b3f4a', k * 900, 0, 200, 6500); box('#3b3f4a', 0, k * 900, 6500, 200);
+            }
+            for (let k = 0; k <= 7; k++) {
+                for (let p = 0; p < 6500; p += 80) {
+                    if (p % 900 >= 200) { box('#f4d35e', k * 900 + 97, p, 6, 40); box('#f4d35e', p, k * 900 + 97, 40, 6); }
+                }
+            }
+            for (let i = 0; i < 7; i++) {
+                for (let j = 0; j < 7; j++) {
+                    const { x, y } = block(i, j), kind = blockKind(i, j);
+                    if (x > left + TILE || x + 700 < left || y > top + TILE || y + 700 < top) continue;
+                    box('#d8dbe2', x, y, 700, 700, 24);
+                    if (kind === 'park' || kind === 'mansion') {
+                        box('#6fbf6a', x + 25, y + 25, 650, 650, 20);
+                        box('#e7d8ae', x + 325, y + 25, 50, 650); if (kind === 'park') box('#e7d8ae', x + 25, y + 325, 650, 50);
+                        [[90,90],[190,130],[560,100],[610,210],[100,560],[210,610],[540,590],[620,500]].forEach(([a, b]) => tree(x + a, y + b));
+                    }
+                    if (kind === 'park') {
+                        dot('#d9d2c5', x + 350, y + 350, 95); dot('#3bb4e8', x + 350, y + 350, 78); dot('#9fe0f7', x + 350, y + 350, 30);
+                    }
+                    if (kind === 'houses') {
+                        [[60,60],[380,380]].forEach(([a, b], n) => {
+                            const color = ['#c8643b','#8a5cb8','#2f8f9d','#b23a55','#4a6fd4'][(i + j * 2 + n) % 5];
+                            box('rgba(0,0,0,.3)', x + a + 14, y + b + 16, 260, 240, 12);
+                            box(color, x + a, y + b, 260, 240, 12);
+                            windows(x + a, y + b, 260, 240, '#ffe9a8');
+                        });
+                        [[520,150],[150,520]].forEach(([a, b]) => tree(x + a, y + b));
+                    }
+                    if (kind === 'tower') {
+                        const n = TOWERS.find(t => t.i === i && t.j === j).n;
+                        box('rgba(0,0,0,.35)', x + 190, y + 140, 400, 420, 16);
+                        box('#24344f', x + 150, y + 90, 400, 420, 16);
+                        windows(x + 150, y + 90, 400, 420, '#8fd8ea');
+                        box('#f4c95d', x + 290, y + 500, 120, 60, 8); box('#10192c', x + 305, y + 510, 90, 50, 4);
+                        box('#10192c', x + 280, y + 260, 140, 60, 12);
+                        g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+                        g.fillText(`${(n - 1) * 10 + 1}–${n * 10}`, x + 350, y + 290);
+                    }
+                    if (kind === 'mansion') {
+                        const m = MEGA.CABINS[0];
+                        for (let a = 0; a < m.w; a += 50) for (let b = 0; b < m.h; b += 50) box((a + b) / 50 % 2 ? '#f6e2c4' : '#fdf3e3', m.x + a, m.y + b, 50, Math.min(50, m.h - b));
+                        box('#8a2846', m.x + 190, m.y + 110, 220, 190, 20);
+                        MEGA.WALLS.forEach(w => box('#8a6a2f', ...w, 6));
+                        MEGA.THINGS.filter(t => t[4] !== 'block').forEach(([a, b, w, h, type, color]) => {
+                            box('rgba(0,0,0,.3)', a + 5, b + 6, w, h, 12);
+                            box(type === 'piano' ? '#141420' : type === 'fire' ? '#4a3560' : color, a, b, w, h, 12);
+                            box(type === 'bed' ? '#fff' : 'rgba(255,255,255,.25)', a + 8, b + 8, type === 'bed' ? 34 : w - 16, type === 'piano' ? 14 : h - 16, 8);
+                        });
+                    }
+                }
+            }
+            return canvas;
+        }
+        
+        // ---- Фоновая музыка: пять новогодних записей без слов с Wikimedia Commons ----
+        const SONGS = [
+            'Deck the Halls (USAFB Concert Band).ogg',
+            'Jingle Bells (Calm) (ISRC USUAN1100188).mp3',
+            'Joy to the World (piano).ogg',
+            'Christmas Prelude - Concert Band - United States Air Force Band of Mid-America.mp3',
+            'Jingle Bells (ISRC USUAN1100187).mp3'
+        ].map(name => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(name));
+        class Music {
+            constructor() {
+                this.index = 0;
+                this.volume = 0.4;
+                this.failed = 0;
+            }
+            
+            start() {
+                // контекст нужен и для усиления голоса
+                this.context ||= new AudioContext();
+                this.context.resume();
+                if (!this.audio) {
+                    this.audio = new Audio(SONGS[0]);
+                    this.audio.onended = () => this.next();
+                    this.audio.onplaying = () => this.failed = 0;
+                    this.audio.onerror = () => { if (++this.failed < SONGS.length) this.next(); };
+                    // если браузер не дал начать сам, начнём по первому нажатию
+                    document.addEventListener('pointerdown', () => { if (this.on && this.audio.paused) this.play(); });
+                }
+                this.on = true;
+                this.setVolume(this.volume);
+                this.play();
+            }
+            
+            play() {
+                this.audio.play().catch(() => {});
+            }
+            
+            next() {
+                this.index = (this.index + 1) % SONGS.length;
+                this.audio.src = SONGS[this.index];
+                if (this.on) this.play();
+            }
+            
+            // 0–2 на ползунке соответствуют громкости 0–100%
+            setVolume(value) {
+                this.volume = value;
+                if (!this.audio) return;
+                this.audio.volume = Math.min(1, value / 2);
+                this.audio.muted = value === 0;
+            }
+            
+            stop() {
+                this.on = false;
+                this.audio?.pause();
+            }
+        }
+        
+        
+// ---- Свои окна вместо системных ----
+        let closeDialog = null;
+        function showDialog(text, { ok = 'Да', cancel = 'Отмена', value = null } = {}) {
+            closeDialog?.(null);
+            return new Promise((resolve) => {
+                const box = document.getElementById('dialog'), input = document.getElementById('dialog-input');
+                const yes = document.getElementById('dialog-ok'), no = document.getElementById('dialog-cancel');
+                document.getElementById('dialog-text').textContent = text;
+                input.style.display = value === null ? 'none' : '';
+                input.value = value ?? '';
+                yes.textContent = ok;
+                no.textContent = cancel;
+                no.style.display = cancel ? '' : 'none';
+                box.style.display = 'flex';
+                closeDialog = (result) => {
+                    closeDialog = null;
+                    box.style.display = 'none';
+                    resolve(result);
+                };
+                yes.onclick = () => closeDialog(value === null ? true : input.value);
+                no.onclick = () => closeDialog(null);
+                if (value !== null) input.focus();
+            });
+        }
+        const ask = async (text, options) => !!await showDialog(text, options);
+        const askText = (text, value = '') => showDialog(text, { ok: 'Сохранить', value });
+        const notify = (text) => showDialog(text, { ok: 'Понятно', cancel: '' });
+        
+        
+class House {
+            constructor(ui) {
+                this.ui = ui;
+                this.keys = new Set();
+                this.stick = { x: 0, y: 0 };
+                this.canvas = $('house-canvas');
+                $('house-exit').addEventListener('click', () => this.leave());
+                $('house-mic').addEventListener('click', () => this.toggleMic());
+                this.music = new Music();
+                this.settings = { voice: 100, music: 40, noEmoji: false };
+                try { Object.assign(this.settings, JSON.parse(localStorage.getItem('roomSettings'))); } catch (error) { console.warn(error); }
+                $('house-settings').addEventListener('click', () => { this.applySettings(); $('settings').style.display = 'flex'; });
+                $('settings-close').addEventListener('click', () => $('settings').style.display = 'none');
+                [['set-voice', 'voice'], ['set-music', 'music']].forEach(([id, key]) => $(id).addEventListener('input', () => {
+                    this.settings[key] = +$(id).value;
+                    this.saveSettings();
+                    this.applySettings();
+                }));
+                $('set-emoji').addEventListener('change', () => {
+                    this.settings.noEmoji = $('set-emoji').checked;
+                    this.saveSettings();
+                });
+                this.bindMap();
+                $('house-chat').addEventListener('click', () => {
+                    this.keys.clear();
+                    this.release();
+                    document.body.classList.add('house-chat');
+                });
+                $('house-chat-close').addEventListener('click', () => {
+                    document.activeElement?.blur();
+                    document.body.classList.remove('house-chat');
+                });
+                $('house-emoji').addEventListener('click', () => {
+                    const box = $('house-emojis');
+                    box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+                });
+                ['👋','😂','🤣','💀','😭','❤️','🔥','👍','😎','😡','🎄','🎁'].forEach(emoji => {
+                    const button = ui.makeElement('button', '', emoji);
+                    button.addEventListener('click', () => this.react(emoji));
+                    $('house-emojis').appendChild(button);
+                });
+                this.homes = new Map();
+                const moves = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+                window.addEventListener('keydown', (e) => {
+                    if (e.target.matches?.('input, textarea')) return;
+                    if (this.me && e.code === 'KeyE') { this.first?.(); return; }
+                    if (!this.me || !moves.includes(e.code)) return;
+                    e.preventDefault();
+                    this.keys.add(e.code);
+                });
+                window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+                window.addEventListener('blur', () => this.keys.clear());
+                window.addEventListener('pagehide', () => this.leave());
+                // Свернули сайт или пропал интернет
+                const away = () => {
+                    if (!this.me) return;
+                    const gone = document.hidden || !navigator.onLine;
+                    if (gone && !this.awaySince) {
+                        this.awaySince = Date.now();
+                        this.awayTimer = setTimeout(() => this.kick(), 180000);
+                    } else if (!gone && this.awaySince) {
+                        if (Date.now() - this.awaySince >= 180000) return this.kick();
+                        clearTimeout(this.awayTimer);
+                        this.awaySince = 0;
+                    }
+                };
+                document.addEventListener('visibilitychange', away);
+                window.addEventListener('online', away);
+                window.addEventListener('offline', away);
+                const pad = $('joystick'), knob = $('joystick-knob');
+                const move = (e) => {
+                    if (!pad.hasPointerCapture(e.pointerId)) return;
+                    const box = pad.getBoundingClientRect();
+                    let x = (e.clientX - box.left - box.width / 2) / 45;
+                    let y = (e.clientY - box.top - box.height / 2) / 45;
+                    const length = Math.max(1, Math.hypot(x, y));
+                    this.stick = { x: x / length, y: y / length };
+                    knob.style.transform = `translate(${this.stick.x * 40}px, ${this.stick.y * 40}px)`;
+                };
+                pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); move(e); });
+                pad.addEventListener('pointermove', move);
+                this.release = () => { this.stick = { x: 0, y: 0 }; knob.style.transform = ''; };
+                ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pad.addEventListener(t, this.release));
+            }
+            
+            // Кого видно: общий город, отель или комната по звонку
+            roomKey() {
+                return this.room?.id || this.mapKey;
+            }
+            
+            // Усиливает микрофон перед отправкой и сглаживает слишком громкие пики
+            async louder(stream) {
+                try {
+                    const context = this.audioContext ||= new AudioContext();
+                    context.resume();
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    if (context.state !== 'running') return null;
+                    const gain = context.createGain();
+                    gain.gain.value = 2.5;
+                    const limiter = context.createDynamicsCompressor();
+                    limiter.threshold.value = -10;
+                    limiter.ratio.value = 12;
+                    const out = context.createMediaStreamDestination();
+                    context.createMediaStreamSource(stream).connect(gain).connect(limiter).connect(out);
+                    return out.stream.getAudioTracks()[0];
+                } catch (error) {
+                    console.warn(error);
+                    return null;
+                }
+            }
+            
+// Настройки комнаты сохраняются на устройстве
+            saveSettings() {
+                try { localStorage.setItem('roomSettings', JSON.stringify(this.settings)); } catch (error) { console.warn(error); }
+            }
+            
+            applySettings() {
+                const { voice, music, noEmoji } = this.settings;
+                $('set-voice').value = voice;
+                $('set-music').value = music;
+                $('set-emoji').checked = noEmoji;
+                $('set-voice-value').textContent = `${voice}%`;
+                $('set-music-value').textContent = `${music}%`;
+                this.music.setVolume(music / 100);
+            }
+            
+            // Громкость собеседника. Выше 100% звук идёт через усилитель
+            setPeerVolume(peer, distanceVolume) {
+                const level = distanceVolume * this.settings.voice / 100;
+                if (this.settings.voice > 100 && !peer.gain && peer.audio.srcObject && this.music.context?.state === 'running') {
+                    peer.gain = this.music.context.createGain();
+                    this.music.context.createMediaStreamSource(peer.audio.srcObject).connect(peer.gain).connect(this.music.context.destination);
+                }
+                const boosted = !!peer.gain && this.settings.voice > 100;
+                if (peer.gain) peer.gain.gain.value = boosted ? level : 0;
+                peer.audio.muted = boosted || level === 0;
+                peer.audio.volume = Math.min(1, level);
+            }
+            
+            // Переход между улицей мегаполиса и небоскрёбом
+            travel(key, position) {
+                const micOn = !!this.mic;
+                this.leave();
+                this.enter(null, key, position);
+                if (micOn) this.toggleMic();
+            }
+            
+            doors() {
+                const me = this.me;
+                if (this.mapKey === 'mega') {
+                    const tower = TOWERS.find(t => Math.hypot(me.x - t.x - 350, me.y - t.y - 545) < 45);
+                    if (tower) this.travel(`tower_${tower.n}`, { x: 130, y: 1070 });
+                } else if (this.mapKey.startsWith('tower_') && me.x < 55 && me.y < 1140) {
+                    const tower = TOWERS[+this.mapKey.slice(6) - 1];
+                    this.travel('mega', { x: tower.x + 350, y: tower.y + 620 });
+                }
+            }
+            
+            // Своя квартира выдаётся один раз и остаётся навсегда
+            async assignFlat() {
+                const me = this.me;
+                const create = (id) => runTransaction(db, async (transaction) => {
+                    const ref = doc(db, 'flats', id);
+                    if ((await transaction.get(ref)).exists()) return false;
+                    transaction.set(ref, { owner: me.uid, username: me.username, guests: [], requests: [] });
+                    return true;
+                });
+                try {
+                    if (me.username === this.ui.adminName && !this.homes.has('mansion')) await create('mansion');
+                    if ([...this.homes].some(([id, home]) => id !== 'mansion' && home.owner === me.uid)) return;
+                    for (let n = 1; n <= 100; n++) {
+                        if (!this.homes.has(`f${n}`) && await create(`f${n}`)) return;
+                    }
+                } catch (error) {
+                    this.ui.showError(error);
+                }
+            }
+            
+            myFlat() {
+                const found = [...this.homes].find(([id, home]) => id !== 'mansion' && home.owner === this.me.uid);
+                return found ? found[0].slice(1) : '…';
+            }
+            
+// ---- Путь к метке в обход зданий ----
+            buildRoute() {
+                const S = 40, N = Math.ceil(6500 / S);
+                const blocked = new Uint8Array(N * N);
+                [...MEGA.WALLS, ...MEGA.THINGS].forEach(([x, y, w, h]) => {
+                    for (let i = Math.max(0, Math.floor((x - R) / S)); i <= Math.min(N - 1, Math.floor((x + w + R) / S)); i++) {
+                        for (let j = Math.max(0, Math.floor((y - R) / S)); j <= Math.min(N - 1, Math.floor((y + h + R) / S)); j++) {
+                            const cx = (i + .5) * S, cy = (j + .5) * S;
+                            if (Math.hypot(cx - Math.max(x, Math.min(cx, x + w)), cy - Math.max(y, Math.min(cy, y + h))) < R + 14) blocked[j * N + i] = 1;
+                        }
+                    }
+                });
+                // ближайшая свободная клетка
+                const nearest = (p) => {
+                    const ci = Math.floor(p.x / S), cj = Math.floor(p.y / S);
+                    let best = -1, dist = Infinity;
+                    for (let r = 0; r < 15 && best < 0; r++) {
+                        for (let i = ci - r; i <= ci + r; i++) {
+                            for (let j = cj - r; j <= cj + r; j++) {
+                                if (i < 0 || j < 0 || i >= N || j >= N || blocked[j * N + i]) continue;
+                                const d = Math.hypot((i + .5) * S - p.x, (j + .5) * S - p.y);
+                                if (d < dist) { dist = d; best = j * N + i; }
+                            }
+                        }
+                    }
+                    return best;
+                };
+                // волна от метки: у каждой клетки запоминаем следующий шаг к цели
+                const next = new Int32Array(N * N).fill(-1);
+                const goal = nearest(this.mark);
+                const queue = [goal];
+                next[goal] = goal;
+                for (let head = 0; head < queue.length; head++) {
+                    const cell = queue[head], i = cell % N, j = Math.floor(cell / N);
+                    for (const [di, dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+                        const a = i + di, b = j + dj, to = b * N + a;
+                        if (a < 0 || b < 0 || a >= N || b >= N || blocked[to] || next[to] >= 0) continue;
+                        if (blocked[j * N + a] || blocked[b * N + i]) continue;
+                        next[to] = cell;
+                        queue.push(to);
+                    }
+                }
+                this.route = { mark: this.mark, next, nearest, S, N, blocked };
+            }
+            
+            updatePath() {
+                if (!this.mark) { this.path = []; return; }
+                if (this.route?.mark !== this.mark) this.buildRoute();
+                const { next, nearest, S, N, blocked } = this.route;
+                let cell = nearest(this.me);
+                const points = [{ x: this.me.x, y: this.me.y }];
+                while (cell >= 0 && next[cell] >= 0 && next[cell] !== cell) {
+                    cell = next[cell];
+                    points.push({ x: (cell % N + .5) * S, y: (Math.floor(cell / N) + .5) * S });
+                }
+                // убираем лишние изгибы там, где можно идти прямо
+                const clear = (a, b) => {
+                    const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 10);
+                    for (let k = 1; k < steps; k++) {
+                        const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps;
+                        if (blocked[Math.floor(y / S) * N + Math.floor(x / S)]) return false;
+                    }
+                    return true;
+                };
+                this.path = [points[0]];
+                for (let from = 0; from < points.length - 1;) {
+                    let to = points.length - 1;
+                    while (to > from + 1 && !clear(points[from], points[to])) to--;
+                    this.path.push(points[to]);
+                    from = to;
+                }
+            }
+            
+            // Переезд в другую свободную квартиру
+            async offerFlat(c) {
+                const me = this.me;
+                this.offered = c.id;
+                if (!await ask(`Переехать в квартиру ${c.label}? Текущая квартира №${this.myFlat()} станет ничейной.`,
+                    { ok: 'Переехать' }) || this.me !== me) return;
+                const old = `f${this.myFlat()}`;
+                try {
+                    await runTransaction(db, async (transaction) => {
+                        const ref = doc(db, 'flats', c.id);
+                        if ((await transaction.get(ref)).exists()) throw new Error('Квартиру уже заняли');
+                        transaction.set(ref, { owner: me.uid, username: me.username, guests: [], requests: [] });
+                        transaction.delete(doc(db, 'flats', old));
+                    });
+                } catch (error) {
+                    this.ui.showError(error);
+                }
+            }
+            
+            
+            // ---- Мини-карта и метка ----
+            drawMap(canvas, view) {
+                const w = canvas.width = canvas.clientWidth, h = canvas.height = canvas.clientHeight;
+                const g = canvas.getContext('2d');
+                const scale = Math.min(w / MEGA.WORLD.w, h / MEGA.WORLD.h) * view.zoom;
+                g.fillStyle = '#10192c';
+                g.fillRect(0, 0, w, h);
+                g.save();
+                g.translate(w / 2 - view.x * scale, h / 2 - view.y * scale);
+                g.scale(scale, scale);
+                g.fillStyle = '#5a5f6d';
+                g.fillRect(0, 0, 6500, 6500);
+                for (let i = 0; i < 7; i++) {
+                    for (let j = 0; j < 7; j++) {
+                        const { x, y } = block(i, j), kind = blockKind(i, j);
+                        g.fillStyle = { park: '#4f9e5a', houses: '#b9bec8', tower: '#6d8cc4', mansion: '#e2b84a' }[kind];
+                        g.fillRect(x, y, 700, 700);
+                    }
+                }
+                g.fillStyle = '#fff';
+                g.font = 'bold 170px sans-serif';
+                g.textAlign = 'center';
+                TOWERS.forEach(t => g.fillText(`${t.n * 10 - 9}–${t.n * 10}`, t.x + 350, t.y + 400));
+                g.fillText('ReTrain', 3250, 3300);
+                this.drawMark(g, 30);
+                [...this.others.values(), this.me].forEach(p => {
+                    g.fillStyle = p === this.me ? '#ff4d4d' : '#fff';
+                    g.beginPath();
+                    g.arc(p.x, p.y, 6 / scale, 0, 7);
+                    g.fill();
+                });
+                g.restore();
+            }
+            
+            drawMark(g, width) {
+                const mark = this.mark;
+                if (!mark || this.mapKey !== 'mega') return;
+                g.strokeStyle = '#ffd740';
+                g.lineWidth = width / 3;
+                g.setLineDash([width * 1.5, width]);
+                g.beginPath();
+                g.moveTo(this.me.x, this.me.y);
+                (this.path || []).slice(1).forEach(point => g.lineTo(point.x, point.y));
+                g.stroke();
+                g.setLineDash([]);
+                g.fillStyle = '#ffd740';
+                g.beginPath();
+                g.arc(mark.x, mark.y, width, 0, 7);
+                g.fill();
+            }
+            
+            updateMap() {
+                const mega = this.mapKey === 'mega';
+                $('mini-map').style.display = mega ? 'block' : 'none';
+                if (this.mark && mega && Math.hypot(this.me.x - this.mark.x, this.me.y - this.mark.y) < 70) this.mark = null;
+                if (mega && (Date.now() - this.pathTime > 200 || this.route?.mark !== this.mark)) {
+                    this.pathTime = Date.now();
+                    this.updatePath();
+                }
+                if (!mega || Date.now() - this.mapDrawn < 100) return;
+                this.mapDrawn = Date.now();
+                this.drawMap($('mini-map'), { x: this.me.x, y: this.me.y, zoom: 3.5 });
+                if ($('big-map').style.display !== 'none') this.drawMap($('big-canvas'), this.view);
+            }
+            
+            bindMap() {
+                const canvas = $('big-canvas');
+                const points = new Map();
+                let moved = 0;
+                const zoom = (factor) => this.view.zoom = Math.max(1, Math.min(10, this.view.zoom * factor));
+                const unit = () => Math.min(canvas.clientWidth, canvas.clientHeight) / MEGA.WORLD.w * this.view.zoom;
+                $('mini-map').addEventListener('click', () => {
+                    this.view = { x: 3250, y: 3250, zoom: 1 };
+                    $('big-map').style.display = 'flex';
+                });
+                $('map-close').addEventListener('click', () => $('big-map').style.display = 'none');
+                $('map-mark').addEventListener('click', () => {
+                    if (this.mark) this.mark = null;
+                    else this.placing = !this.placing;
+                    $('map-mark').textContent = this.placing ? 'Нажмите на место на карте' : '📍 Поставить метку';
+                });
+                canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+                canvas.addEventListener('pointerdown', (e) => {
+                    canvas.setPointerCapture(e.pointerId);
+                    if (!points.size) moved = 0;
+                    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                });
+                canvas.addEventListener('pointermove', (e) => {
+                    const old = points.get(e.pointerId);
+                    if (!old) return;
+                    const now = { x: e.clientX, y: e.clientY };
+                    const other = [...points].find(([id]) => id !== e.pointerId)?.[1];
+                    moved += Math.hypot(now.x - old.x, now.y - old.y);
+                    if (other) {
+                        // два пальца: масштаб по расстоянию между ними
+                        zoom(Math.hypot(now.x - other.x, now.y - other.y) / (Math.hypot(old.x - other.x, old.y - other.y) || 1));
+                        moved += 100;
+                    } else {
+                        this.view.x -= (now.x - old.x) / unit();
+                        this.view.y -= (now.y - old.y) / unit();
+                    }
+                    points.set(e.pointerId, now);
+                });
+                const up = (e) => {
+                    if (e.type === 'pointerup' && this.placing && moved < 8) {
+                        const box = canvas.getBoundingClientRect();
+                        this.mark = { x: this.view.x + (e.clientX - box.left - box.width / 2) / unit(),
+                            y: this.view.y + (e.clientY - box.top - box.height / 2) / unit() };
+                        this.placing = false;
+                        $('map-mark').textContent = '✕ Убрать метку';
+                    }
+                    points.delete(e.pointerId);
+                };
+                canvas.addEventListener('pointerup', up);
+                canvas.addEventListener('pointercancel', up);
+            }
+            
+            
+// Эмодзи над персонажем на 4 секунды
+            react(emoji) {
+                if (!this.me) return;
+                $('house-emojis').style.display = 'none';
+                this.active = Date.now();
+                this.me.emoji = emoji;
+                this.send();
+                clearTimeout(this.emojiTimer);
+                this.emojiTimer = setTimeout(() => {
+                    if (!this.me) return;
+                    this.me.emoji = '';
+                    this.send();
+                }, 4000);
+            }
+            
+            kick() {
+                if (!this.me) return;
+                this.leave();
+                notify('Вас отключили: вы были не в сети 3 минуты');
+            }
+            
+            enter(room = null, map = '', position = null) {
+                const user = this.ui.state.currentUser;
+                if (this.me || !user) return;
+                this.room = room;
+                this.mapKey = room ? '' : map || '';
+                this.hotel = this.mapKey === 'hotel';
+                this.persistent = this.mapKey === 'mega' || this.mapKey.startsWith('tower_');
+                this.homeCol = this.persistent ? 'flats' : 'homes';
+                useMap(mapOf(this.mapKey));
+                this.tiles = new Map();
+                this.me = room?.area === '3'
+                    ? { ...user, x: 620 + Math.random() * 60, y: 1450 }
+                    : { ...user, x: 640 + Math.random() * 120, y: this.hotel ? 920 : 590 };
+                if (this.mapKey === 'mega') Object.assign(this.me, { x: 2800, y: 2800 });
+                if (position) Object.assign(this.me, position);
+                this.others = new Map();
+                this.looks = new Map();
+                this.sent = 0;
+                this.homes = new Map();
+                this.awaySince = 0;
+                this.place = this.persistent ? 'В глобальной комнате, мегаполис' : this.hotel ? 'В глобальной комнате, отель' : this.ui.placeText?.() || '';
+                this.me.sid = Math.random().toString(36).slice(2);
+                this.music.start();
+                this.applySettings();
+                this.mapDrawn = 0;
+                this.pathTime = 0;
+                this.offered = null;
+                this.startVoice();
+                this.switches = new Map();
+                this.actionKey = null;
+                $('house-actions').innerHTML = '';
+                this.stopSwitches = onSnapshot(collection(db, 'switches'), (snapshot) => {
+                    this.switches = new Map(snapshot.docs.map(d => [d.id, d.data()]));
+                }, (error) => { this.leave(); this.ui.showError(error); });
+                this.active = Date.now();
+                this.claiming = false;
+                this.panelKey = null;
+                $('house-panel').innerHTML = '';
+                let assigned = false;
+                this.stopHomes = onSnapshot(collection(db, this.homeCol), (snapshot) => {
+                    this.homes = new Map(snapshot.docs.map(d => [d.id, d.data()]));
+                    if (this.persistent && !assigned && this.me && !snapshot.metadata?.fromCache) {
+                        assigned = true;
+                        this.assignFlat();
+                    }
+                }, (error) => { this.leave(); this.ui.showError(error); });
+                $('house-overlay').style.display = 'block';
+                document.activeElement?.blur();
+                this.stop = onSnapshot(collection(db, 'house'), (snapshot) => {
+                    const fresh = new Map();
+                    snapshot.docs.forEach(d => {
+                        const data = d.data({ serverTimestamps: 'estimate' });
+                        if (d.id === user.uid || (data.room || '') !== this.roomKey() || Date.now() - data.at.toMillis() > 180000) return;
+                        const old = this.others.get(d.id);
+                        fresh.set(d.id, { ...data, tx: data.x, ty: data.y, x: old?.x ?? data.x, y: old?.y ?? data.y });
+                    });
+                    const changed = [...fresh.keys()].join() !== [...this.others.keys()].join();
+                    this.others = fresh;
+                    // Открытый список приглашений обновляется, когда кто-то вошёл или вышел
+                    if (changed && $('person-overlay').style.display === 'flex' &&
+                        $('person-title').textContent === 'Пригласить') this.ui.openRoomInvite();
+                }, (error) => { this.leave(); this.ui.showError(error); });
+                this.send();
+                this.last = performance.now();
+                this.frame = requestAnimationFrame((t) => this.loop(t));
+            }
+            
+            leave() {
+                if (!this.me) return;
+                cancelAnimationFrame(this.frame);
+                this.music.stop();
+                $('settings').style.display = $('big-map').style.display = $('mini-map').style.display = 'none';
+                clearTimeout(this.emojiTimer);
+                document.body.classList.remove('house-chat');
+                $('house-emojis').style.display = 'none';
+                clearTimeout(this.awayTimer);
+                this.stop();
+                this.stopHomes();
+                this.stopSwitches();
+                this.stopVoice();
+                this.homes.forEach((home, id) => {
+                    if (!this.persistent && home.owner === this.me.uid) deleteDoc(doc(db, 'homes', id)).catch(() => {});
+                });
+                deleteDoc(doc(db, 'house', this.me.uid)).catch(() => {});
+                this.me = null;
+                if (this.room) {
+                    this.room = null;
+                    this.ui.leaveSession();
+                }
+                this.keys.clear();
+                this.release();
+                $('house-overlay').style.display = 'none';
+            }
+            
+            send() {
+                const { uid, username, x, y, sid, pose = '', emoji = '' } = this.me;
+                const room = this.roomKey();
+                this.sent = Date.now();
+                this.saved = `${Math.round(x)},${Math.round(y)}`;
+                setDoc(doc(db, 'house', uid), { username, x: Math.round(x), y: Math.round(y), pose, sid, room, emoji, place: this.place, at: serverTimestamp() })
+                    .catch((error) => { this.leave(); this.ui.showError(error); });
+            }
+            
+            // Хозяин дома, только если он сейчас в игре
+            ownerOf(id) {
+                const home = this.homes.get(id);
+                return home && (this.persistent || home.owner === this.me.uid || this.others.has(home.owner)) ? home : null;
+            }
+            
+            // У каждой комнаты по звонку свои свет и камин
+            switchKey(room) {
+                if (this.mapKey) return `${this.mapKey.split('_')[0]}_${room}`;
+                return this.room ? `r_${this.room.id}_${room}` : room;
+            }
+            
+            roomState(room) {
+                return this.switches.get(this.switchKey(room)) ||
+                    { light: !!this.room || room === 'main', fire: !this.room && room === 'main' };
+            }
+            
+            toggle(room, field) {
+                const state = this.roomState(room);
+                setDoc(doc(db, 'switches', this.switchKey(room)), { ...state, [field]: !state[field] })
+                    .catch((error) => this.ui.showError(error));
+            }
+            
+            sit(spot) {
+                const me = this.me;
+                me.back = { x: me.x, y: me.y };
+                Object.assign(me, { x: spot.x, y: spot.y, pose: spot.kind, angle: spot.angle });
+                this.send();
+            }
+            
+            stand() {
+                const me = this.me;
+                if (!me.pose) return;
+                Object.assign(me, me.back, { pose: '' });
+                this.send();
+            }
+            
+            actions() {
+                const me = this.me;
+                const list = [];
+                if (me.pose) {
+                    list.push(['Встать', () => this.stand()]);
+                } else {
+                    SPOTS.forEach(spot => {
+                        // действовать можно только из того же дома
+                        const same = CABINS.every(c => inCabin(c, me.x, me.y) === inCabin(c, spot.x, spot.y));
+                        if (!same || Math.hypot(me.x - spot.x, me.y - spot.y) > 100) return;
+                        if (spot.kind === 'fire') {
+                            list.push([this.roomState(spot.room).fire ? '🔥 Потушить камин' : '🔥 Зажечь камин', () => this.toggle(spot.room, 'fire')]);
+                        } else if (spot.kind === 'light') {
+                            list.push([this.roomState(spot.room).light ? '💡 Выключить свет' : '💡 Включить свет', () => this.toggle(spot.room, 'light')]);
+                        } else if (![...this.others.values()].some(o => o.pose && Math.hypot(o.tx - spot.x, o.ty - spot.y) < 30)) {
+                            list.push([spot.kind === 'sit' ? '🪑 Сесть' : '🛏️ Лечь', () => this.sit(spot)]);
+                        }
+                    });
+                }
+                this.first = list[0]?.[1];
+                const key = list.map(item => item[0]).join();
+                if (key === this.actionKey) return;
+                this.actionKey = key;
+                const box = $('house-actions');
+                box.innerHTML = '';
+                list.forEach(([label], i) => {
+                    const button = this.ui.makeElement('button', 'btn', label);
+                    button.addEventListener('click', () => { this.actionKey = null; this.current[i][1](); });
+                    box.appendChild(button);
+                });
+                this.current = list;
+            }
+            
+            async claim(id) {
+                this.claiming = true;
+                const me = this.me;
+                const ref = doc(db, 'homes', id);
+                try {
+                    // У игрока может быть только один дом
+                    for (const [other, home] of this.homes) {
+                        if (home.owner === me.uid && other !== id) await deleteDoc(doc(db, 'homes', other));
+                    }
+                    await runTransaction(db, async (transaction) => {
+                        const home = (await transaction.get(ref)).data();
+                        if (home && this.others.has(home.owner)) return;
+                        transaction.set(ref, { owner: me.uid, username: me.username, guests: [], requests: [] });
+                    });
+                } catch (error) {
+                    console.warn(error);
+                }
+                setTimeout(() => this.claiming = false, 1500);
+            }
+            
+            // Захват свободного дома, запросы на вход и ответы на них
+            updateHomes() {
+                const me = this.me;
+                const items = [];
+                if (!this.room) CABINS.forEach((c) => {
+                    const home = this.ownerOf(c.id);
+                    const atDoor = !inCabin(c, me.x, me.y) && Math.hypot(me.x - c.x - c.w / 2, me.y - c.y + 30) < 130;
+                    if (this.persistent && !home) {
+                        if (c.id === 'mansion') {
+                            if (atDoor && me.username !== this.ui.adminName) items.push(['Владельца нет на сервере', []]);
+                        } else if (!inCabin(c, me.x, me.y) && this.myFlat() !== '…' && this.offered !== c.id &&
+                            Math.hypot(me.x - Math.max(c.door[0], Math.min(me.x, c.door[0] + c.door[2])),
+                                me.y - Math.max(c.door[1], Math.min(me.y, c.door[1] + c.door[3]))) < R + 8) {
+                            this.offerFlat(c);
+                        }
+                    }
+                    // отошли от двери — можно спросить снова
+                    if (this.offered === c.id && Math.hypot(me.x - c.x - c.w / 2, me.y - c.y + 30) > 220) this.offered = null;
+                    if (!this.persistent && inCabin(c, me.x, me.y) && !home && !this.claiming) this.claim(c.id);
+                    if (!home) return;
+                    const ref = doc(db, this.homeCol, c.id);
+                    const fail = (error) => this.ui.showError(error);
+                    if (home.owner === me.uid) {
+                        home.requests.filter(uid => this.persistent || this.others.has(uid)).forEach(uid => {
+                            const name = this.ui.nameOf(this.ui.users?.get(uid) || this.ui.profileOf(this.others.get(uid)?.username));
+                            items.push([`${name} просится к вам`, [
+                                ['Принять', () => updateDoc(ref, { requests: arrayRemove(uid), guests: arrayUnion(uid) }).catch(fail)],
+                                ['Отклонить', () => updateDoc(ref, { requests: arrayRemove(uid) }).catch(fail)]]]);
+                        });
+                    } else if (!home.guests.includes(me.uid) && !inCabin(c, me.x, me.y) &&
+                        Math.hypot(me.x - c.x - c.w / 2, me.y - c.y + 30) < 130) {
+                        const name = this.ui.nameOf(this.ui.profileOf(home.username));
+                        if (this.persistent && !this.ui.isOnline(this.ui.users.get(home.owner) || {})) {
+                            items.push(['Владельца нет на сервере', []]);
+                            return;
+                        }
+                        items.push(home.requests.includes(me.uid)
+                            ? [`Ждём ответа: ${name}`, []]
+                            : [`Здесь живёт ${name}`, [['Попроситься', () =>
+                                updateDoc(ref, { requests: arrayUnion(me.uid) }).catch(fail)]]]);
+                    }
+                });
+                if (this.persistent) items.push([`Ваша квартира №${this.myFlat()}`, []]);
+                const key = JSON.stringify(items.map(([text, buttons]) => [text, buttons.length]));
+                if (key === this.panelKey) return;
+                this.panelKey = key;
+                const panel = $('house-panel');
+                panel.innerHTML = '';
+                items.forEach(([text, buttons]) => {
+                    const row = this.ui.makeElement('div', 'house-request', text);
+                    buttons.forEach(([label, action]) => {
+                        const button = this.ui.makeElement('button', 'btn', label);
+                        button.addEventListener('click', action);
+                        row.appendChild(button);
+                    });
+                    panel.appendChild(row);
+                });
+            }
+            
+            // Голос идёт напрямую между телефонами (WebRTC), в базе только приглашения
+            startVoice() {
+                this.peers = new Map();
+                this.mic = null;
+                this.showMic();
+                const calls = (field, handler) => onSnapshot(query(collection(db, 'calls'), where(field, '==', this.me.uid)),
+                    (snapshot) => snapshot.docs.forEach(d => handler.call(this, d.data())),
+                    (error) => this.voiceError(error));
+                const stops = [calls('to', this.answer), calls('from', this.accept)];
+                this.stopCalls = () => stops.forEach(stop => stop());
+            }
+            
+            makePeer(uid, sid) {
+                this.closePeer(uid);
+                const pc = new RTCPeerConnection({ iceServers: ICE });
+                const audio = new Audio();
+                audio.volume = 0;
+                const peer = { pc, sid, audio, sender: null, sending: null, since: Date.now() };
+                pc.ontrack = (e) => {
+                    audio.srcObject = new MediaStream([e.track]);
+                    audio.play().catch(() => {});
+                };
+                pc.onconnectionstatechange = () => {
+                    // Обрыв связи: через несколько секунд пробуем заново
+                    if (pc.connectionState === 'failed') {
+                        setTimeout(() => { if (this.peers.get(uid) === peer) this.closePeer(uid); }, 5000);
+                    }
+                };
+                this.peers.set(uid, peer);
+                return peer;
+            }
+            
+            closePeer(uid) {
+                const peer = this.peers.get(uid);
+                if (!peer) return;
+                this.peers.delete(uid);
+                peer.pc.close();
+                peer.gain?.disconnect();
+                peer.audio.srcObject = null;
+            }
+            
+            // Дожидаемся сетевых адресов, чтобы отправить приглашение одним сообщением
+            gathered(pc) {
+                return new Promise((resolve) => {
+                    if (pc.iceGatheringState === 'complete') return resolve();
+                    pc.addEventListener('icegatheringstatechange', () => {
+                        if (pc.iceGatheringState === 'complete') resolve();
+                    });
+                    setTimeout(resolve, 6000);
+                });
+            }
+            
+            async call(uid, sid) {
+                const from = this.me.uid, fromSid = this.me.sid;
+                const peer = this.makePeer(uid, sid);
+                try {
+                    peer.sender = peer.pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+                    await peer.pc.setLocalDescription(await peer.pc.createOffer());
+                    await this.gathered(peer.pc);
+                    if (this.peers.get(uid) !== peer) return;
+                    peer.offer = peer.pc.localDescription.sdp;
+                    await setDoc(doc(db, 'calls', `${from}_${uid}`),
+                        { from, to: uid, fromSid, toSid: sid, offer: peer.offer, answer: '' });
+                } catch (error) {
+                    this.voiceError(error);
+                }
+            }
+            
+            async answer(data) {
+                if (!this.me || data.toSid !== this.me.sid || data.answer ||
+                    this.peers.get(data.from)?.offer === data.offer) return;
+                const peer = this.makePeer(data.from, data.fromSid);
+                peer.offer = data.offer;
+                try {
+                    await peer.pc.setRemoteDescription({ type: 'offer', sdp: data.offer });
+                    const transceiver = peer.pc.getTransceivers()[0];
+                    transceiver.direction = 'sendrecv';
+                    peer.sender = transceiver.sender;
+                    await peer.pc.setLocalDescription(await peer.pc.createAnswer());
+                    await this.gathered(peer.pc);
+                    if (this.peers.get(data.from) !== peer) return;
+                    await updateDoc(doc(db, 'calls', `${data.from}_${data.to}`), { answer: peer.pc.localDescription.sdp });
+                } catch (error) {
+                    this.voiceError(error);
+                }
+            }
+            
+            accept(data) {
+                const peer = this.peers.get(data.to);
+                if (!peer || !data.answer || data.offer !== peer.offer || peer.pc.signalingState !== 'have-local-offer') return;
+                peer.pc.setRemoteDescription({ type: 'answer', sdp: data.answer }).catch(e => console.warn(e));
+            }
+            
+            voiceError(error) {
+                console.warn(error);
+                if (this.warned) return;
+                this.warned = true;
+                notify(`Голосовая связь не работает: ${error.code || error.message}`);
+            }
+            
+            // Если соединение не установилось за 15 секунд, пробуем заново
+            retry(peer, uid) {
+                if (this.me.uid < uid && peer.pc.connectionState !== 'connected' && Date.now() - peer.since > 25000) {
+                    this.closePeer(uid);
+                }
+            }
+            
+            voiceState() {
+                const states = [...this.peers.values()].map(peer => peer.pc.connectionState);
+                if (!states.length) return '';
+                if (states.includes('connected')) return 'Голос подключён';
+                // Без ответа собеседника дело в базе, с ответом — в сети
+                const answered = [...this.peers.values()].some(peer => peer.pc.remoteDescription);
+                if (!answered) return 'Ждём ответ собеседника...';
+                return ICE.some(server => server.username)
+                    ? 'Соединяем голос...' : 'Сеть не пропускает голос: нужен TURN-сервер';
+            }
+            
+            // Где находится игрок: главный дом, один из домиков или улица
+            area(p) {
+                {
+                    let inside = false;
+                    SHAPE.forEach(([x1, y1], i) => {
+                        const [x2, y2] = SHAPE[(i + 1) % SHAPE.length];
+                        if ((y1 > p.y) !== (y2 > p.y) && p.x < x1 + (p.y - y1) * (x2 - x1) / (y2 - y1)) inside = !inside;
+                    });
+                    if (inside) return 'main';
+                }
+                return CABINS.find(c => inCabin(c, p.x, p.y))?.id || 'street';
+            }
+            
+            syncVoice() {
+                const me = this.me;
+                this.others.forEach((other, uid) => {
+                    const peer = this.peers.get(uid);
+                    // Приглашение отправляет только один из двоих
+                    if (other.sid && me.uid < uid && peer?.sid !== other.sid) this.call(uid, other.sid);
+                });
+                this.peers.forEach((peer, uid) => {
+                    const other = this.others.get(uid);
+                    if (!other) return Date.now() - peer.since > 5000 && this.closePeer(uid);
+                    this.retry(peer, uid);
+                    const distance = Math.hypot(me.x - other.x, me.y - other.y);
+                    // Рядом слышно полностью, дальше тише, после 420 не слышно
+                    const volume = other.sid === peer.sid && this.area(me) === this.area(other)
+                        ? Math.max(0, Math.min(1, (700 - distance) / 400)) : 0;
+                    this.setPeerVolume(peer, volume);
+                    const track = volume > 0 && this.mic && this.ui.canTalk?.(me.uid) !== false ? this.micTrack : null;
+                    if (peer.sender && peer.sending !== track) {
+                        peer.sending = track;
+                        peer.sender.replaceTrack(track).catch(e => console.warn(e));
+                    }
+                });
+            }
+            
+            async toggleMic() {
+                this.active = Date.now();
+                this.peers.forEach(peer => peer.audio.play().catch(() => {}));
+                if (this.mic) {
+                    this.mic.getTracks().forEach(track => track.stop());
+                    this.mic = null;
+                    return this.showMic();
+                }
+                if (this.asking) return;
+                this.asking = true;
+                const sid = this.me.sid;
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+                    if (this.me?.sid === sid) {
+                        this.mic = stream;
+                        this.micTrack = await this.louder?.(stream) || stream.getAudioTracks()[0];
+                    }
+                    else stream.getTracks().forEach(track => track.stop());
+                } catch (error) {
+                    notify('Нет доступа к микрофону');
+                }
+                this.asking = false;
+                this.showMic();
+            }
+            
+            showMic() {
+                $('house-mic').classList.toggle('on', !!this.mic);
+                $('house-mic').textContent = this.mic ? '🎤' : '🔇';
+            }
+            
+            stopVoice() {
+                this.stopCalls();
+                [...this.peers.keys()].forEach(uid => {
+                    this.closePeer(uid);
+                    const [from, to] = this.me.uid < uid ? [this.me.uid, uid] : [uid, this.me.uid];
+                    deleteDoc(doc(db, 'calls', `${from}_${to}`)).catch(() => {});
+                });
+                this.mic?.getTracks().forEach(track => track.stop());
+                this.mic = null;
+            }
+            
+            free(x, y) {
+                if (x < WORLD.x + R || y < WORLD.y + R || x > WORLD.x + WORLD.w - R || y > WORLD.y + WORLD.h - R) return false;
+                if (this.room && this.area({ x, y }) !== this.room.area) return false;
+                // Чужая дверь закрыта снаружи; выйти из дома можно всегда
+                const doors = CABINS.filter((c) => {
+                    const home = this.ownerOf(c.id);
+                    return (home ? home.owner !== this.me.uid && !home.guests.includes(this.me.uid) : this.persistent) &&
+                        !inCabin(c, this.me.x, this.me.y);
+                }).map(c => c.door);
+                return ![...WALLS, ...THINGS, ...doors].some(([a, b, w, h]) =>
+                    Math.hypot(x - Math.max(a, Math.min(x, a + w)), y - Math.max(b, Math.min(y, b + h))) < R);
+            }
+            
+            loop(time) {
+                if (!this.me) return;
+                const step = Math.min((time - this.last) / 1000, 0.05) * 220;
+                this.last = time;
+                const key = (a, b) => this.keys.has(a) || this.keys.has(b) ? 1 : 0;
+                let dx = this.stick.x + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
+                let dy = this.stick.y + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp');
+                const length = Math.max(1, Math.hypot(dx, dy));
+                const me = this.me;
+                if (dx || dy) this.active = Date.now();
+                if (me.pose && (dx || dy)) this.stand();
+                if (!me.pose && this.free(me.x + dx / length * step, me.y)) me.x += dx / length * step;
+                if (!me.pose && this.free(me.x, me.y + dy / length * step)) me.y += dy / length * step;
+                // Пишем в базу редко, чтобы не тратить бесплатный лимит
+                const moved = this.saved !== `${Math.round(me.x)},${Math.round(me.y)}`;
+                const wait = Date.now() - this.sent;
+                if ((moved && wait > 700) || wait > 30000) this.send();
+                this.updateHomes();
+                this.actions();
+                this.updateMap();
+                this.syncVoice();
+                $('house-voice').textContent = this.voiceState();
+                this.draw(time);
+                this.frame = requestAnimationFrame((t) => this.loop(t));
+                this.doors();
+            }
+            
+            draw(time) {
+                const c = this.canvas, g = c.getContext('2d');
+                const cw = c.clientWidth, ch = c.clientHeight, ratio = window.devicePixelRatio || 1;
+                if (c.width !== Math.round(cw * ratio) || c.height !== Math.round(ch * ratio)) {
+                    c.width = Math.round(cw * ratio);
+                    c.height = Math.round(ch * ratio);
+                }
+                g.setTransform(ratio, 0, 0, ratio, 0, 0);
+                g.fillStyle = '#dbe7f3';
+                g.fillRect(0, 0, cw, ch);
+                const scale = Math.max(0.65, Math.min(1, cw / W), cw / WORLD.w, ch / WORLD.h);
+                const camera = (player, view, from, size) => this.room ? view / 2 - player * scale :
+                    Math.min(-from * scale, Math.max(view - (from + size) * scale, view / 2 - player * scale));
+                g.translate(camera(this.me.x, cw, WORLD.x, WORLD.w), camera(this.me.y, ch, WORLD.y, WORLD.h));
+                g.scale(scale, scale);
+                this.drawTiles(g, cw, ch, scale);
+                const dot = (color, x, y, rx, ry = rx) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+                // огонь в каминах
+                [...(this.mapKey ? [] : [['main', 168, 425]]), ...CABINS.map(c => [c.id, c.x + 555, c.y + 184])].forEach(([room, x, y]) => {
+                    if (!this.roomState(room).fire) return;
+                    const glow = g.createRadialGradient(x, y + 30, 10, x, y + 30, 170);
+                    glow.addColorStop(0, 'rgba(255,140,40,.4)');
+                    glow.addColorStop(1, 'rgba(255,140,40,0)');
+                    g.save();
+                    g.beginPath();
+                    const cabin = CABINS.find(c => c.id === room);
+                    if (cabin) g.rect(cabin.x, cabin.y, cabin.w, cabin.h);
+                    else SHAPE.forEach(([px, py]) => g.lineTo(px, py));
+                    g.clip();
+                    g.fillStyle = glow;
+                    g.fillRect(x - 170, y - 140, 340, 340);
+                    g.restore();
+                    for (let i = 0; i < 9; i++) {
+                        const flicker = Math.sin(time / 90 + i * 2);
+                        dot(['#e8461e','#ff8a1f','#ffd34d'][i % 3], x + flicker * 3, y + i * 7.5, 13 - (i % 3) * 3 + flicker * 2, 7 - (i % 3));
+                    }
+                });
+                g.fillStyle = 'rgba(6,10,32,.62)';
+                if (!this.roomState('main').light) {
+                    g.beginPath();
+                    SHAPE.forEach(([x, y]) => g.lineTo(x, y));
+                    g.fill();
+                }
+                CABINS.forEach(c => { if (!this.roomState(c.id).light) g.fillRect(c.x, c.y, c.w, c.h); });
+                // выключатели на стенах (их видно и в темноте)
+                SPOTS.filter(spot => spot.kind === 'light').forEach(spot => {
+                    const on = this.roomState(spot.room).light;
+                    const plate = (color, x, y, w, h, r) => { g.fillStyle = color; g.beginPath(); g.roundRect(spot.wx + x, spot.wy + y, w, h, r); g.fill(); };
+                    plate('rgba(0,0,0,.4)', -10, -12, 24, 30, 5);
+                    plate('#f4efe4', -12, -15, 24, 30, 5);
+                    plate('#c9c1b0', -7, -10, 14, 20, 3);
+                    plate('#fffdf8', -6, on ? -9 : 0, 12, 9, 2);
+                    dot('#8d867a', spot.wx, spot.wy - 12.5, 1.4);
+                    dot('#8d867a', spot.wx, spot.wy + 12.5, 1.4);
+                    if (on) { g.globalAlpha = .25; dot('#ffe9a0', spot.wx, spot.wy, 24); g.globalAlpha = 1; }
+                });
+                // гирлянды на стенах и огоньки на ёлке
+                const colors = ['#ff5252','#ffd740','#69f0ae','#40c4ff'];
+                const bulb = (x, y, i) => {
+                    const color = colors[(i + Math.floor(time / 450)) % 4];
+                    g.globalAlpha = .25; dot(color, x, y, 10);
+                    g.globalAlpha = 1; dot(color, x, y, 4);
+                };
+                if (!this.mapKey) {
+                [[510,96,890],[132,276,490],[910,276,1270],[510,436,630],[770,436,890]].forEach(([from, y, to]) => {
+                    for (let x = from, i = 0; x <= to; x += 26, i++) bulb(x, y + Math.sin(i * 1.3) * 4, i);
+                });
+                for (let i = 0; i < 26; i++) bulb(700 + Math.cos(i * 2.4) * (8 + i * 2.2), 170 + Math.sin(i * 2.4) * (8 + i * 2.2), i);
+                dot('#ffe45c', 700, 170, 11); dot('#fff6c2', 700, 170, 5);
+                }
+                
+                [...this.others.values(), this.me].forEach(p => {
+                    if (p !== this.me) { p.x += (p.tx - p.x) * 0.1; p.y += (p.ty - p.y) * 0.1; }
+                    this.drawPlayer(g, p);
+                });
+                this.drawRoofs(g);
+                this.drawMark(g, 26);
+                if (this.room) {
+                    // За стенами комнаты ничего нет
+                    g.fillStyle = '#0d1322';
+                    g.beginPath();
+                    g.rect(WORLD.x - 2000, WORLD.y - 2000, WORLD.w + 4000, WORLD.h + 4000);
+                    const cabin = CABINS.find(c => c.id === this.room.area);
+                    if (cabin) g.rect(cabin.x - 12, cabin.y - 12, cabin.w + 24, cabin.h + 24);
+                    else SHAPE.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
+                    g.fill('evenodd');
+                    g.fillStyle = '#5a3218';
+                    if (cabin) g.fillRect(...cabin.door);
+                    else g.fillRect(660, 909, 80, 22);
+                }
+                // падающий снег (не внутри домов)
+                const view = g.getTransform().inverse();
+                const corner = view.transformPoint({ x: 0, y: 0 });
+                const inside = CABINS.some(c => inCabin(c, this.me.x, this.me.y)) ||
+                    (this.me.x > 120 && this.me.x < 1280 && this.me.y > 80 && this.me.y < 960);
+                for (let i = 0; !this.room && !this.mapKey && !inside && i < 140; i++) {
+                    const x = corner.x + (i * 197 + Math.sin(time / 900 + i) * 20) % (cw / scale);
+                    const y = corner.y + (i * 131 + time * (.02 + (i % 5) * .006)) % (ch / scale);
+                    dot('#fff', x, y, 2 + i % 3);
+                }
+            }
+            
+            drawTiles(g, cw, ch, scale) {
+                this.tiles ||= new Map();
+                const view = g.getTransform().inverse().transformPoint({ x: 0, y: 0 });
+                const first = (value, from) => Math.floor((value - from) / TILE);
+                for (let i = first(view.x, WORLD.x); i <= first(view.x + cw / scale, WORLD.x); i++) {
+                    for (let j = first(view.y, WORLD.y); j <= first(view.y + ch / scale, WORLD.y); j++) {
+                        const x = WORLD.x + i * TILE, y = WORLD.y + j * TILE, key = `${i},${j}`;
+                        if (!this.tiles.has(key)) {
+                            const paint = this.mapKey === 'mega' ? paintMega : this.hotel || this.persistent ? paintHotel : paintHouse;
+                        this.tiles.set(key, paint(x, y, mapOf(this.mapKey)));
+                        // не копим лишние куски карты в памяти
+                        if (this.tiles.size > 40) this.tiles.delete(this.tiles.keys().next().value);
+                        }
+                        g.drawImage(this.tiles.get(key), x, y, TILE + 1, TILE + 1);
+                    }
+                }
+            }
+            
+            // Крыша видна, пока вы не вошли в домик
+            drawRoofs(g) {
+                if (this.hotel || this.persistent) return this.drawHotelDoors(g);
+                CABINS.forEach((c) => {
+                    if (inCabin(c, this.me.x, this.me.y)) return;
+                    const { x, y, w, h } = c;
+                    g.save();
+                    g.beginPath();
+                    g.rect(x - 24, y - 24, w + 48, h + 48);
+                    g.clip();
+                    for (let row = 0; row * 35 < h + 48; row++) {
+                        g.fillStyle = row < 5 ? (row % 2 ? '#8c2f2b' : '#9d3833') : (row % 2 ? '#742622' : '#812c27');
+                        g.fillRect(x - 24, y - 24 + row * 35, w + 48, 36);
+                        g.fillStyle = 'rgba(0,0,0,.2)';
+                        for (let i = row % 2 * 16; i < w + 40; i += 32) g.fillRect(x - 24 + i, y - 24 + row * 35, 3, 35);
+                    }
+                    g.fillStyle = '#f4f9ff';
+                    g.fillRect(x - 24, y + h / 2 - 13, w + 48, 26);
+                    for (let i = 0; i <= w + 48; i += 24) {
+                        g.beginPath();
+                        g.arc(x - 24 + i, y - 22, 13 + (i % 3) * 3, 0, 7);
+                        g.fill();
+                    }
+                    g.restore();
+                    // дверь под навесом
+                    g.fillStyle = '#5a3218';
+                    g.fillRect(x + w / 2 - 50, y - 16, 100, 46);
+                    g.fillStyle = '#3a1f0e';
+                    g.fillRect(x + w / 2 - 38, y - 8, 76, 38);
+                    g.fillStyle = '#e2bd6a';
+                    g.fillRect(x + w / 2 + 24, y + 9, 7, 7);
+                    const home = this.ownerOf(c.id);
+                    const label = home ? this.ui.nameOf(this.ui.profileOf(home.username)) : 'Свободен';
+                    g.font = 'bold 18px Nunito, sans-serif';
+                    g.textAlign = 'center';
+                    g.textBaseline = 'middle';
+                    const width = g.measureText(label).width + 26;
+                    g.fillStyle = 'rgba(10,14,28,.8)';
+                    g.beginPath();
+                    g.roundRect(x + w / 2 - width / 2, y + 40, width, 30, 12);
+                    g.fill();
+                    g.fillStyle = home ? '#ffd740' : '#9ef0c0';
+                    g.fillText(label, x + w / 2, y + 56);
+                });
+            }
+            
+            // Закрытые номера: пока вы снаружи, внутри ничего не видно
+            drawHotelDoors(g) {
+                CABINS.forEach((c, i) => {
+                    if (inCabin(c, this.me.x, this.me.y)) return;
+                    const { x, y, w, h } = c;
+                    const fill = (color, a, b, cw, ch, r = 0) => { g.fillStyle = color; g.beginPath(); g.roundRect(a, b, cw, ch, r); g.fill(); };
+                    fill(c.id === 'mansion' ? '#8a6a2f' : ROOM_COLORS[i % 5][0], x - 11, y - 11, w + 22, h + 22, 14);
+                    fill('rgba(255,255,255,.18)', x + 20, y + 40, w - 40, h - 60, 10);
+                    fill('#fff', x + w / 2 - 50, y - 12, 100, 42, 8);
+                    fill('#c9973f', x + w / 2 + 28, y + 6, 10, 10, 5);
+                    const home = this.ownerOf(c.id);
+                    g.textAlign = 'center';
+                    g.textBaseline = 'middle';
+                    g.fillStyle = '#fff';
+                    g.font = 'bold 64px Nunito, sans-serif';
+                    g.fillText(c.label || String(101 + i), x + w / 2, y + h / 2 - 20);
+                    g.font = 'bold 22px Nunito, sans-serif';
+                    g.fillText(c.id === 'mansion' ? '#ReTrain' : home ? this.ui.nameOf(this.ui.profileOf(home.username)) : 'Свободен', x + w / 2, y + h / 2 + 40);
+                });
+            }
+            
+            drawPlayer(g, p) {
+                // Поворот и шаги считаются по тому, насколько персонаж сдвинулся
+                const look = this.looks.get(p.username) || { x: p.x, y: p.y, angle: Math.PI / 2, step: 0, walk: 0 };
+                const dx = p.x - look.x, dy = p.y - look.y, moved = Math.hypot(dx, dy);
+                if (moved > 0.3) { look.angle = Math.atan2(dy, dx); look.step += moved / 11; look.walk = 1; }
+                else look.walk *= 0.8;
+                look.x = p.x;
+                look.y = p.y;
+                this.looks.set(p.username, look);
+                const swing = Math.sin(look.step) * 9 * look.walk;
+                const dot = (color, x, y, rx, ry = rx) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+                const coat = getUserColor(p.username);
+                if (p.pose) look.angle = SPOTS.find(spot => spot.kind === p.pose && Math.hypot(spot.x - (p.tx ?? p.x), spot.y - (p.ty ?? p.y)) < 5)?.angle ?? look.angle;
+                dot('rgba(20,8,0,.35)', p.x + 4, p.y + 7, 23, 21);
+                g.save();
+                g.translate(p.x, p.y);
+                g.rotate(look.angle);
+                const legs = p.pose === 'sit' ? 17 : 3;
+                dot('#2b1a12', legs + swing, -9, 10, 6); dot('#2b1a12', legs - swing, 9, 10, 6); // ботинки
+                [-1, 1].forEach(side => {
+                    dot(coat, side * swing * .4, side * 20, 9, 7);          // рукав
+                    dot('#c62f38', 7 + side * swing * .6, side * 22, 6);   // варежка
+                });
+                dot(coat, 0, 0, 14, 21);                                     // свитер
+                g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-8, -18, 3, 36);
+                dot('#e8e2d0', 2, 0, 11, 14); dot('#c62f38', 3, 0, 9, 12);  // шарф
+                dot('#c62f38', -12, 8, 9, 4);
+                dot('#6a3d20', 1, 0, 13);                                   // волосы
+                dot('#ffd5ae', 5, 0, 11);                                   // лицо
+                dot('#ffd5ae', 2, -12, 3); dot('#ffd5ae', 2, 12, 3);        // уши
+                dot('#27150c', 12, -4, 1.8); dot('#27150c', 12, 4, 1.8);    // глаза
+                dot('#e8a47e', 15, 0, 2.5);                                 // нос
+                dot('#fff', 2, 0, 7, 13); dot('#d9232e', -3, 0, 10, 11);    // шапка
+                g.fillStyle = '#d9232e'; g.beginPath(); g.moveTo(-3, -9); g.lineTo(-24, 7); g.lineTo(-3, 9); g.fill();
+                dot('#fff', -24, 7, 5);
+                if (p.pose === 'lie') {
+                    // одеяло поверх лежащего
+                    g.fillStyle = '#a92f38';
+                    g.beginPath(); g.roundRect(-78, -38, 74, 76, 12); g.fill();
+                    g.fillStyle = '#f2ede4';
+                    g.fillRect(-16, -38, 12, 76);
+                }
+                g.restore();
+                const name = this.ui.nameOf(this.ui.profileOf(p.username));
+                g.font = 'bold 14px Nunito, sans-serif';
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                const width = g.measureText(name).width + 16;
+                g.fillStyle = 'rgba(10,14,28,.75)';
+                g.beginPath(); g.roundRect(p.x - width / 2, p.y - 48, width, 20, 10); g.fill();
+                g.fillStyle = '#fff';
+                g.fillText(name, p.x, p.y - 38);
+                if (p.emoji && !this.settings.noEmoji) {
+                    g.fillStyle = 'rgba(255,255,255,.95)';
+                    g.beginPath();
+                    g.arc(p.x, p.y - 74, 22, 0, 7);
+                    g.fill();
+                    g.font = '28px sans-serif';
+                    g.fillStyle = '#000';
+                    g.fillText(p.emoji, p.x, p.y - 72);
+                }
+            }
+        }
+        
+        
+// Обычный звонок: та же голосовая связь, что и в доме, но без расстояния
+        class VoiceCall {
+            constructor(ui, uid, sid) {
+                this.ui = ui;
+                this.me = { uid, sid };
+                this.others = new Map();
+                this.startVoice();
+                this.timer = setInterval(() => { this.syncVoice(); this.showState(); }, 500);
+            }
+            
+            syncVoice() {
+                this.others.forEach((other, uid) => {
+                    if (this.me.uid < uid && this.peers.get(uid)?.sid !== other.sid) this.call(uid, other.sid);
+                });
+                this.peers.forEach((peer, uid) => {
+                    if (!this.others.has(uid)) return Date.now() - peer.since > 5000 && this.closePeer(uid);
+                    this.retry(peer, uid);
+                    peer.audio.volume = 1;
+                    const muted = this.ui.mutedForAll();
+                    peer.audio.muted = muted.includes(uid) || this.ui.mutedByMe.has(uid);
+                    if (this.ui.canTalk && !this.ui.canTalk(uid)) peer.audio.muted = true;
+                    const track = this.mic && !muted.includes(this.me.uid) && this.ui.canTalk?.(this.me.uid) !== false
+                        ? this.mic.getAudioTracks()[0] : null;
+                    if (peer.sender && peer.sending !== track) {
+                        peer.sending = track;
+                        peer.sender.replaceTrack(track).catch(e => console.warn(e));
+                    }
+                });
+            }
+            
+            showState() {
+                $('call-voice').textContent = this.voiceState();
+            }
+            
+            showMic() {
+                $('call-mic').textContent = this.mic ? '🎤 Микрофон включён' : '🔇 Микрофон выключен';
+            }
+            
+            close() {
+                clearInterval(this.timer);
+                this.stopVoice();
+                this.me = null;
+            }
+        }
+        ['voiceError', 'retry', 'voiceState', 'startVoice', 'makePeer', 'closePeer', 'gathered', 'call', 'answer', 'accept', 'toggleMic', 'stopVoice']
+            .forEach(name => VoiceCall.prototype[name] = House.prototype[name]);
+        
+        
+// Инициализация приложения
         document.addEventListener('DOMContentLoaded', () => {
             new ChatUI();
         });

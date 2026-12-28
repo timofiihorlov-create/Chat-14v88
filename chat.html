@@ -748,7 +748,11 @@
                         $('donate-note').textContent = 'Скопируйте выделенный адрес вручную';
                     }
                 });
-                $('notify-enable').addEventListener('click', () => this.enablePush());
+                $('notify-enable').addEventListener('click', async () => {
+                    if ($('notify-enable').dataset.on !== '1') return this.enablePush();
+                    await this.disablePush();
+                    this.showPushButton(false);
+                });
                 $('notify-close').addEventListener('click', () => $('notify-overlay').style.display = 'none');
                 $('call-end').addEventListener('click', () => this.leaveSession());
                 $('call-mic').addEventListener('click', () => this.voiceCall?.toggleMic());
@@ -1739,7 +1743,7 @@
                     const data = (await getDoc(ref)).data() || {};
                     const muted = data.muted || [];
                     const on = !!localStorage.getItem('pushToken') && Notification?.permission === 'granted';
-                    $('notify-enable').textContent = on ? '✓ Уведомления включены на этом устройстве' : '🔔 Включить на этом устройстве';
+                    this.showPushButton(on);
                     const types = [['messages', 'Сообщения и упоминания'], ['calls', 'Звонки'], ['rooms', 'Комнаты']]
                         .filter(([type]) => chat || type !== 'calls');
                     types.forEach(([type, text]) => {
@@ -1759,13 +1763,20 @@
                 }
             }
             
+            showPushButton(on) {
+                const button = $('notify-enable');
+                button.dataset.on = on ? '1' : '';
+                button.className = on ? 'btn btn-danger' : 'btn btn-success';
+                button.textContent = on ? '🔕 Выключить на этом устройстве' : '🔔 Включить на этом устройстве';
+            }
+            
             async enablePush() {
                 if (!VAPID_KEY) return notify('Уведомления ещё не настроены: нужен VAPID-ключ');
                 try {
                     const token = await this.pushToken();
                     await setDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { tokens: arrayUnion(token) }, { merge: true });
                     localStorage.setItem('pushToken', token);
-                    $('notify-enable').textContent = '✓ Уведомления включены на этом устройстве';
+                    this.showPushButton(true);
                 } catch (error) {
                     notify(error.message);
                 }

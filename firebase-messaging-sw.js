@@ -5,8 +5,8 @@ const plural = (n) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 1
 async function show(data) {
     const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     // чат открыт на экране — уведомление не нужно
-    if (windows.some(w => w.focused)) return;
-    const options = { icon: 'icon-192.png', badge: 'icon-192.png', tag: data.type + data.key, renotify: true, data: {} };
+    if (data.type !== 'test' && windows.some(w => w.focused)) return;
+    const options = { icon: 'icon-192.png', badge: 'badge-96.png', tag: data.type + data.key, renotify: true, data: {} };
     let title = data.title;
     if (data.type === 'message') {
         // все обычные сообщения собираются в одно уведомление

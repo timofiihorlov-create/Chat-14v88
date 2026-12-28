@@ -201,6 +201,8 @@
 .site-link { white-space: nowrap; flex-shrink: 0; }
         body.house-chat .donate-btn { display: none; }
         @media (max-width: 420px) { .chat-header .user-info { gap: 6px; } .donate-btn { padding: 4px 8px; font-size: 12px; } }
+        .badge.mention { background: #ffd21f; color: #2b2100; }
+        #notify-enable { width: 100%; }
     </style>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121624">
@@ -417,6 +419,17 @@
             </div>
         </div>
     </div>
+    <div id="notify-overlay" class="profile-overlay" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header"><h2>Уведомления</h2></div>
+            <div class="auth-body">
+                <button id="notify-enable" class="btn btn-success"></button>
+                <p class="profile-username">Что присылать из этого чата:</p>
+                <div id="notify-list"></div>
+                <button id="notify-close" class="btn">Готово</button>
+            </div>
+        </div>
+    </div>
     <div id="message-menu" class="message-menu" style="display: none;"></div>
 
     <div id="accounts-overlay" class="profile-overlay" style="display: none;">
@@ -526,6 +539,9 @@
         const db = getFirestore(app);
         const messagesRef = collection(db, 'messages');
         const ADMIN = 'ReTrain';
+        const PUSH_URL = 'https://green-shadow-9554.timofiihorlov.workers.dev/';
+        // Публичный ключ: Firebase → Project settings → Cloud Messaging → Web Push certificates
+        const VAPID_KEY = 'BIsQXfJJvVo77OOioyVeBZTtJfP93mSwdBxwLhrsHxXgQB7MFpLv41c1XxOZ7x7rsjDDFSzRXEvLhyh1cv-YlnA';
         // Серверы для голоса. Если в мобильной сети не соединяется, добавьте сюда TURN:
         // { urls: 'turn:адрес:порт', username: 'логин', credential: 'пароль' }
         const ICE = [
@@ -732,6 +748,8 @@
                         $('donate-note').textContent = 'Скопируйте выделенный адрес вручную';
                     }
                 });
+                $('notify-enable').addEventListener('click', () => this.enablePush());
+                $('notify-close').addEventListener('click', () => $('notify-overlay').style.display = 'none');
                 $('call-end').addEventListener('click', () => this.leaveSession());
                 $('call-mic').addEventListener('click', () => this.voiceCall?.toggleMic());
                 window.addEventListener('pagehide', () => this.leaveSession());
@@ -858,7 +876,7 @@
                 this.leaveSession();
                 this.house.leave();
                 $('incoming').style.display = $('invite-banner').style.display = $('person-overlay').style.display = 'none';
-                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay', 'gs-overlay', 'donate-overlay'].forEach(id => $(id).style.display = 'none');
+                ['group-overlay', 'invite-overlay', 'members-overlay', 'accounts-overlay', 'gs-overlay', 'donate-overlay', 'notify-overlay'].forEach(id => $(id).style.display = 'none');
                 this.state.currentUser = null;
                 this.messagesContainer.innerHTML = '';
                 this.chatList.innerHTML = '';
@@ -936,6 +954,7 @@
             }
             
             async handleLogout() {
+                await this.disablePush();
                 await this.setPresence(false);
                 const list = getAccounts();
                 delete list[SLOT];
@@ -1175,6 +1194,7 @@
                         try {
                             await setDoc(doc(db, 'invites', id),
                                 { from: me, session: session ? session.id : '', map: this.house.persistent ? 'mega' : this.house.mapKey || '', at: serverTimestamp() });
+                            this.sendPush({ invite: id });
                             button.textContent = 'Отправлено';
                             button.disabled = true;
                         } catch (error) {
@@ -1350,6 +1370,7 @@
                 try {
                     const { id, ...data } = session;
                     await setDoc(doc(db, 'sessions', id), data);
+                    this.sendPush({ session: id });
                     await this.joinSession(session);
                 } catch (error) {
                     this.showError(error);
@@ -1573,7 +1594,7 @@
                     phone.addEventListener('click', () => this.openCallMenu(phone));
                     this.conversationName.appendChild(phone);
                 }
-                if (chat || me.username === ADMIN) {
+                {
                     const button = this.makeElement('button', 'btn dots-btn', '⋮');
                     button.addEventListener('click', () => this.openChatMenu(button));
                     this.conversationName.appendChild(button);
@@ -1681,13 +1702,92 @@
                         (value) => save({ [`private.${id}`]: (value ? arrayUnion : arrayRemove)(uid) })));
             }
             
+// ---- Уведомления и упоминания ----
+            mentions(text, username = this.state.currentUser.username) {
+                return new RegExp(`#${username}(?![A-Za-z0-9_])`).test(text || '');
+            }
+            
+            // Сообщаем Worker, что нужно разослать уведомления
+            async sendPush(body) {
+                try {
+                    await fetch(PUSH_URL, { method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+                        body: JSON.stringify(body) });
+                } catch (error) {
+                    console.warn('Уведомление не отправлено', error);
+                }
+            }
+            
+            async pushToken() {
+                if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Этот браузер не поддерживает уведомления');
+                if (await Notification.requestPermission() !== 'granted') throw new Error('Вы запретили уведомления. Разрешите их в настройках');
+                const registration = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+                await navigator.serviceWorker.ready;
+                const { getMessaging, getToken } = await import('https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js');
+                return getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+            }
+            
+            async openNotifySettings() {
+                const chat = this.activeChat;
+                const me = this.state.currentUser.uid;
+                const key = chat ? chat.id : 'global';
+                const ref = doc(db, 'pushTokens', me);
+                const list = $('notify-list');
+                list.innerHTML = '';
+                $('notify-overlay').style.display = 'flex';
+                try {
+                    const data = (await getDoc(ref)).data() || {};
+                    const muted = data.muted || [];
+                    const on = !!localStorage.getItem('pushToken') && Notification?.permission === 'granted';
+                    $('notify-enable').textContent = on ? '✓ Уведомления включены на этом устройстве' : '🔔 Включить на этом устройстве';
+                    const types = [['messages', 'Сообщения и упоминания'], ['calls', 'Звонки'], ['rooms', 'Комнаты']]
+                        .filter(([type]) => chat || type !== 'calls');
+                    types.forEach(([type, text]) => {
+                        const label = this.makeElement('label', 'check');
+                        const box = document.createElement('input');
+                        box.type = 'checkbox';
+                        box.checked = !muted.includes(`${key}|${type}`);
+                        box.addEventListener('change', () => setDoc(ref,
+                            { muted: (box.checked ? arrayRemove : arrayUnion)(`${key}|${type}`) }, { merge: true })
+                            .catch(e => this.showError(e)));
+                        label.appendChild(box);
+                        label.appendChild(this.makeElement('span', '', text));
+                        list.appendChild(label);
+                    });
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+            
+            async enablePush() {
+                if (!VAPID_KEY) return notify('Уведомления ещё не настроены: нужен VAPID-ключ');
+                try {
+                    const token = await this.pushToken();
+                    await setDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { tokens: arrayUnion(token) }, { merge: true });
+                    localStorage.setItem('pushToken', token);
+                    $('notify-enable').textContent = '✓ Уведомления включены на этом устройстве';
+                } catch (error) {
+                    notify(error.message);
+                }
+            }
+            
+            // После выхода уведомления этого аккаунта на устройство не приходят
+            async disablePush() {
+                const token = localStorage.getItem('pushToken');
+                if (!token || !this.state.currentUser) return;
+                await updateDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { tokens: arrayRemove(token) })
+                    .catch(e => console.warn(e));
+                localStorage.removeItem('pushToken');
+            }
+            
             openChatMenu(button) {
                 const chat = this.activeChat;
                 const me = this.state.currentUser.uid;
                 const items = [];
                 const fail = (e) => this.showError(e);
+                items.push(['🔔 Уведомления', () => this.openNotifySettings()]);
                 if (!chat) {
-                    items.push(['Очистить историю', () => this.clearHistory()]);
+                    if (this.state.currentUser.username === ADMIN) items.push(['Очистить историю', () => this.clearHistory()]);
                 } else if (chat.col === 'groups') {
                     const group = this.groups.find(g => g.id === chat.id);
                     if (!group) return;
@@ -2223,7 +2323,8 @@
                 const last = this.globalMessages[this.globalMessages.length - 1];
                 this.addItem({ displayName: 'Глобальный чат' },
                     last ? `${this.nameOf(this.profileOf(last.sender))}: ${last.text}` : 'Пока нет сообщений',
-                    this.globalUnread(), !this.activeChat, () => this.openChat(null));
+                    this.globalUnread(), !this.activeChat, () => this.openChat(null), this.chatList,
+                    this.globalUnread() && this.globalMessages.slice(-this.globalUnread()).some(m => this.mentions(m.text)));
                 [...this.chats.filter(c => !c.hidden?.includes(me)), ...this.groups]
                     .sort((a, b) => b.lastTime.toMillis() - a.lastTime.toMillis())
                     .forEach(chat => {
@@ -2233,7 +2334,8 @@
                             : 'Пока нет сообщений';
                         this.addItem(isGroup ? this.groupProfile(chat) : this.users.get(chat.otherId) || {},
                             preview, chat.unread?.[me] || 0, this.activeChat?.id === chat.id,
-                            () => isGroup ? this.openGroup(chat.id) : this.openChat(chat.otherId));
+                            () => isGroup ? this.openGroup(chat.id) : this.openChat(chat.otherId),
+                            this.chatList, chat.unread?.[me] && chat.mentions?.[me]);
                     });
             }
             
@@ -2244,13 +2346,14 @@
                 this.chatList.appendChild(note);
             }
             
-            addItem(profile, preview, unread, active, onClick, list = this.chatList) {
+            addItem(profile, preview, unread, active, onClick, list = this.chatList, mention = false) {
                 const item = this.makeElement('div', active ? 'chat-item active' : 'chat-item');
                 const body = this.makeElement('div', 'chat-item-text');
                 body.appendChild(this.makeName('chat-item-name', profile));
                 body.appendChild(this.makeElement('div', 'chat-item-last', preview));
                 item.appendChild(this.makeAvatar(profile));
                 item.appendChild(body);
+                if (mention) item.appendChild(this.makeElement('div', 'badge mention', '#'));
                 if (unread) item.appendChild(this.makeElement('div', 'badge', unread > 99 ? '99+' : unread));
                 item.addEventListener('click', onClick);
                 list.appendChild(item);
@@ -2267,7 +2370,7 @@
                     const chat = [...this.chats, ...this.groups].find(c => c.id === this.activeChat.id);
                     if (chat?.unread?.[me.uid]) {
                         chat.unread[me.uid] = 0;
-                        updateDoc(doc(db, this.activeChat.col, chat.id), { [`unread.${me.uid}`]: 0 })
+                        updateDoc(doc(db, this.activeChat.col, chat.id), { [`unread.${me.uid}`]: 0, [`mentions.${me.uid}`]: 0 })
                             .catch((error) => this.showError(error));
                     }
                 } else if (this.globalChannel === 'chat' && this.globalUnread()) {
@@ -2646,7 +2749,8 @@
                 };
                 
                 if (!chat) {
-                    setDoc(doc(this.globalRef(channel)), message).catch(failed);
+                    const ref = doc(this.globalRef(channel));
+                    setDoc(ref, message).then(() => this.sendPush({ path: ref.path })).catch(failed);
                     return;
                 }
                 const me = this.state.currentUser.uid;
@@ -2665,12 +2769,17 @@
                 const unread = {};
                 members.filter(id => id !== me).forEach(id => unread[id] = increment(1));
                 const update = { lastText: content.text, lastSender: me, lastTime: serverTimestamp(), unread };
+                const mentioned = {};
+                members.filter(id => id !== me && this.users.get(id) && this.mentions(content.text, this.users.get(id).username))
+                    .forEach(id => mentioned[id] = increment(1));
+                if (Object.keys(mentioned).length) update.mentions = mentioned;
                 if (chat.col === 'chats') Object.assign(update, { members: chat.members, hidden: [] });
                 const batch = writeBatch(db);
                 const hidden = chat.channel && this.groups.find(g => g.id === chat.id)?.private?.[chat.channel];
                 if (!hidden) batch.set(doc(db, chat.col, chat.id), update, { merge: true });
-                batch.set(doc(this.messagesOf(chat)), message);
-                batch.commit().catch(failed);
+                const ref = doc(this.messagesOf(chat));
+                batch.set(ref, message);
+                batch.commit().then(() => this.sendPush({ path: ref.path })).catch(failed);
             }
         }
 

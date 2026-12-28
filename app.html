@@ -203,6 +203,9 @@
         @media (max-width: 420px) { .chat-header .user-info { gap: 6px; } .donate-btn { padding: 4px 8px; font-size: 12px; } }
         .badge.mention { background: #ffd21f; color: #2b2100; }
         #notify-enable { width: 100%; }
+        .text-link { text-decoration: underline; font-weight: 800; cursor: pointer; }
+        .channel-btn .badge { display: inline-block; margin-left: 6px; }
+        .person-row { cursor: pointer; }
     </style>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#121624">
@@ -976,6 +979,8 @@
                 this.usersKey = '';
                 this.globalMessages = [];
                 this.globalChannel = 'chat';
+                this.feeds = { announcements: [], memes: [] };
+                this.myRead = {};
                 this.shownMessages = [];
                 this.globalReadAt = null;
                 this.showHeader();
@@ -995,16 +1000,36 @@
                     this.listeners.push(onSnapshot(collection(db, 'users'), (snapshot) => {
                         this.users = new Map(snapshot.docs.map(d => [d.id, d.data()]));
                         this.globalReadAt = this.users.get(me.uid)?.globalReadAt || null;
+                        this.myRead = { ...this.users.get(me.uid)?.read, ...this.myRead };
                         // Сообщения перерисовываем, только если сменились имя или фото
                         this.refreshPeople();
                         this.renderList();
                         this.markRead();
                     }, (error) => this.showError(error)));
                     
+                    ['announcements', 'memes'].forEach(id => {
+                        this.listeners.push(onSnapshot(query(collection(db, id), orderBy('time'), limitToLast(200)), (snapshot) => {
+                            this.feeds[id] = this.readMessages(snapshot);
+                            // в первый раз всё старое считается прочитанным
+                            const user = this.users.get(me.uid);
+                            if (user && !user.read?.[id] && !this.myRead[id] && !snapshot.metadata?.fromCache) {
+                                const last = this.feeds[id][this.feeds[id].length - 1];
+                                this.myRead[id] = last ? last.stamp : { toMillis: () => Date.now() };
+                                updateDoc(doc(db, 'users', me.uid), { [`read.${id}`]: last ? last.stamp : serverTimestamp() })
+                                    .catch(e => console.warn(e));
+                            }
+                            if (!this.activeChat && this.globalChannel === id) this.showMessages(this.feeds[id]);
+                            this.renderList();
+                            if (!this.activeChat) this.showTitle();
+                            this.markRead();
+                        }, (error) => this.showError(error)));
+                    });
+                    
                     const latest = query(messagesRef, orderBy('time'), limitToLast(200));
                     this.listeners.push(onSnapshot(latest, (snapshot) => {
                         this.globalMessages = this.readMessages(snapshot);
                         if (!this.activeChat && this.globalChannel === 'chat') this.showMessages(this.globalMessages);
+                        if (!this.activeChat) this.showTitle();
                         this.renderList();
                         this.markRead();
                     }, (error) => this.showError(error)));
@@ -1169,6 +1194,12 @@
                 body.appendChild(this.makeName('profile-username', profile));
                 const place = this.makeElement('div', 'profile-username');
                 body.appendChild(place);
+                if (uid !== this.state.currentUser.uid) {
+                    this.cardButton('✉️ Написать', () => {
+                        $('person-overlay').style.display = 'none';
+                        this.openChat(uid);
+                    });
+                }
                 $('person-overlay').style.display = 'flex';
                 try {
                     const data = (await getDoc(doc(db, 'house', uid))).data();
@@ -1568,6 +1599,12 @@
                 this.conversationName.appendChild(!chat ? this.makeElement('div', '', 'Глобальный чат')
                     : chat.col === 'groups' ? this.makeName('', this.groupProfile(group))
                     : this.makeName('', this.users.get(chat.otherId) || {}));
+                if (!chat) {
+                    const all = this.conversationName.children[0];
+                    all.classList.add('group-title');
+                    all.title = 'Все пользователи';
+                    all.addEventListener('click', () => this.openEveryone());
+                }
                 if (chat?.col === 'groups') {
                     const title = this.conversationName.children[0];
                     title.classList.add('group-title');
@@ -2095,6 +2132,8 @@
                 [['chat', '# чат'], ['announcements', '📢 объявления'], ['memes', '🖼️ мемы']].forEach(([id, label]) => {
                     const button = this.makeElement('button', id === this.globalChannel ? 'channel-btn active' : 'channel-btn', label);
                     button.addEventListener('click', () => this.openGlobal(id));
+                    const count = id !== this.globalChannel && this.sectionUnread(id);
+                    if (count) button.appendChild(this.makeElement('span', 'badge', count));
                     bar.appendChild(button);
                 });
             }
@@ -2122,7 +2161,9 @@
                     return button;
                 };
                 [{ id: null, name: 'общий' }, ...channels].forEach(c => {
-                    if (isText(c)) return add(`${group.private?.[c.id] ? '🔒 ' : '# '}${c.name}`, c.id === current, () => this.openGroup(group.id, c.id));
+                    const count = c.id !== current && this.groupUnread(group, c.id || 'general');
+                    const badge = (button) => { if (count) button.appendChild(this.makeElement('span', 'badge', count)); };
+                    if (isText(c)) return badge(add(`${group.private?.[c.id] ? '🔒 ' : '# '}${c.name}`, c.id === current, () => this.openGroup(group.id, c.id)));
                     add(`${group.private?.[c.id] ? '🔒' : ''}${c.type === 'room' ? '🏠' : '🔊'} ${c.name}`, false, () => this.joinVoice(group, c));
                 });
                 if (this.isManager(group)) {
@@ -2214,10 +2255,7 @@
                 if (!chat && this.globalChannel === 'chat') {
                     this.showMessages(this.globalMessages);
                 } else if (!chat) {
-                    const channel = this.globalChannel;
-                    this.stopMessages = onSnapshot(query(collection(db, channel), orderBy('time'), limitToLast(200)), (snapshot) => {
-                        if (!this.activeChat && this.globalChannel === channel) this.showMessages(this.readMessages(snapshot));
-                    }, (error) => this.showError(error));
+                    this.showMessages(this.feeds[this.globalChannel]);
                 } else {
                     const latest = query(this.messagesOf(chat),
                         orderBy('time'), limitToLast(200));
@@ -2333,7 +2371,7 @@
                 const last = this.globalMessages[this.globalMessages.length - 1];
                 this.addItem({ displayName: 'Глобальный чат' },
                     last ? `${this.nameOf(this.profileOf(last.sender))}: ${last.text}` : 'Пока нет сообщений',
-                    this.globalUnread(), !this.activeChat, () => this.openChat(null), this.chatList,
+                    this.globalTotal(), !this.activeChat, () => this.openChat(null), this.chatList,
                     this.globalUnread() && this.globalMessages.slice(-this.globalUnread()).some(m => this.mentions(m.text)));
                 [...this.chats.filter(c => !c.hidden?.includes(me)), ...this.groups]
                     .sort((a, b) => b.lastTime.toMillis() - a.lastTime.toMillis())
@@ -2343,9 +2381,9 @@
                             ? (chat.lastSender === me ? 'Вы: ' : '') + chat.lastText
                             : 'Пока нет сообщений';
                         this.addItem(isGroup ? this.groupProfile(chat) : this.users.get(chat.otherId) || {},
-                            preview, chat.unread?.[me] || 0, this.activeChat?.id === chat.id,
+                            preview, isGroup ? this.groupUnread(chat) : chat.unread?.[me] || 0, this.activeChat?.id === chat.id,
                             () => isGroup ? this.openGroup(chat.id) : this.openChat(chat.otherId),
-                            this.chatList, chat.unread?.[me] && chat.mentions?.[me]);
+                            this.chatList, (isGroup ? this.groupUnread(chat) : chat.unread?.[me]) && chat.mentions?.[me]);
                     });
             }
             
@@ -2369,6 +2407,95 @@
                 list.appendChild(item);
             }
             
+// ---- Ссылки в сообщениях, карточки и счётчики разделов ----
+            makeText(text) {
+                const box = this.makeElement('div', '');
+                String(text).split(/([#&][A-Za-z0-9_]+)/).forEach((part, i) => {
+                    if (!part) return;
+                    const name = part.slice(1);
+                    const target = i % 2 && (part[0] === '#'
+                        ? [...this.users.values()].some(u => u.username === name) && (() => this.openPerson(name))
+                        : this.findGroup(name) && (() => this.openGroupCard(name)));
+                    const span = this.makeElement('span', target ? 'text-link' : '', part);
+                    if (target) span.addEventListener('click', (e) => { if (!e.defaultPrevented) target(); });
+                    box.appendChild(span);
+                });
+                return box;
+            }
+            
+            findGroup(tag) {
+                return this.publicGroups.find(g => g.tag.toLowerCase() === tag.toLowerCase());
+            }
+            
+            cardButton(text, action) {
+                const button = this.makeElement('button', 'btn btn-success', text);
+                button.addEventListener('click', action);
+                $('person-body').appendChild(button);
+                return button;
+            }
+            
+            openGroupCard(tag) {
+                const group = this.findGroup(tag);
+                if (!group) return;
+                const me = this.state.currentUser.uid;
+                $('person-title').textContent = group.name;
+                const body = $('person-body');
+                body.innerHTML = '';
+                const photo = this.makeElement('div', 'profile-photo');
+                photo.appendChild(this.makeAvatar(this.groupProfile(group)));
+                body.appendChild(photo);
+                body.appendChild(this.makeElement('div', 'profile-username', `&${group.tag} · участников: ${group.members.length}`));
+                const joined = group.members.includes(me), banned = group.banned?.includes(me);
+                const button = this.cardButton(banned ? 'Вы в чёрном списке' : joined ? 'Открыть' : 'Вступить', async () => {
+                    try {
+                        if (!joined) await updateDoc(doc(db, 'groups', group.id), { members: arrayUnion(me) });
+                        $('person-overlay').style.display = 'none';
+                        this.openGroup(group.id);
+                    } catch (error) {
+                        this.showError(error);
+                    }
+                });
+                button.disabled = !!banned;
+                $('person-overlay').style.display = 'flex';
+            }
+            
+            openEveryone() {
+                $('person-title').textContent = `Все пользователи: ${this.users.size}`;
+                const body = $('person-body');
+                body.innerHTML = '';
+                [...this.users.values()]
+                    .sort((a, b) => this.isOnline(b) - this.isOnline(a) || this.nameOf(a).localeCompare(this.nameOf(b)))
+                    .forEach(u => {
+                        const row = this.makeElement('div', 'member person-row');
+                        row.appendChild(this.makeAvatar(u));
+                        row.appendChild(this.makeName('chat-item-name', u));
+                        row.addEventListener('click', () => this.openPerson(u.username));
+                        body.appendChild(row);
+                    });
+                $('person-overlay').style.display = 'flex';
+            }
+            
+            // Непрочитанные в разделе глобального чата
+            sectionUnread(id) {
+                if (id === 'chat') return this.globalUnread();
+                const since = this.myRead?.[id];
+                if (!since) return 0;
+                return this.feeds[id].filter(m => m.sender !== this.state.currentUser.username &&
+                    m.stamp.toMillis() > since.toMillis()).length;
+            }
+            
+            globalTotal() {
+                return ['chat', 'announcements', 'memes'].reduce((sum, id) => sum + this.sectionUnread(id), 0);
+            }
+            
+            // Непрочитанные в группе: по разделам, которые вам видны
+            groupUnread(group, section) {
+                const counts = group.counts?.[this.state.currentUser.uid] || {};
+                if (section) return counts[section] || 0;
+                return ['general', ...(group.channels || []).filter(c => this.seesChannel(group, c.id)).map(c => c.id)]
+                    .reduce((sum, id) => sum + (counts[id] || 0), 0);
+            }
+            
             markRead() {
                 const me = this.state.currentUser;
                 if (!me || document.hidden) return;
@@ -2378,11 +2505,27 @@
                 
                 if (this.activeChat) {
                     const chat = [...this.chats, ...this.groups].find(c => c.id === this.activeChat.id);
+                    if (this.activeChat.col === 'groups') {
+                        const section = this.activeChat.channel || 'general';
+                        if (chat && this.groupUnread(chat, section)) {
+                            chat.counts[me.uid][section] = 0;
+                            const change = { [`counts.${me.uid}.${section}`]: 0 };
+                            if (!this.groupUnread(chat)) change[`mentions.${me.uid}`] = 0;
+                            updateDoc(doc(db, 'groups', chat.id), change).catch((error) => this.showError(error));
+                        }
+                        return;
+                    }
                     if (chat?.unread?.[me.uid]) {
                         chat.unread[me.uid] = 0;
                         updateDoc(doc(db, this.activeChat.col, chat.id), { [`unread.${me.uid}`]: 0, [`mentions.${me.uid}`]: 0 })
                             .catch((error) => this.showError(error));
                     }
+                } else if (this.globalChannel !== 'chat' && this.sectionUnread(this.globalChannel)) {
+                    const id = this.globalChannel, last = this.feeds[id][this.feeds[id].length - 1];
+                    this.myRead[id] = last.stamp;
+                    updateDoc(doc(db, 'users', me.uid), { [`read.${id}`]: last.stamp }).catch((error) => this.showError(error));
+                    this.renderList();
+                    this.showTitle();
                 } else if (this.globalChannel === 'chat' && this.globalUnread()) {
                     const last = this.globalMessages[this.globalMessages.length - 1];
                     this.globalReadAt = last.stamp;
@@ -2452,7 +2595,7 @@
             
             makeContent(msg) {
                 const file = msg.file;
-                if (!file) return this.makeElement('div', '', msg.text);
+                if (!file) return this.makeText(msg.text);
                 if (file.type === 'audio' && /^data:audio\/(webm|mp4);base64,/.test(file.data)) {
                     // Тот же плеер при перерисовке, чтобы воспроизведение не обрывалось
                     let audio = this.audioCache.get(msg.ref.path);
@@ -2777,16 +2920,25 @@
                 const members = chat.col === 'chats' ? chat.members
                     : this.groups.find(g => g.id === chat.id)?.members || [];
                 const unread = {};
-                members.filter(id => id !== me).forEach(id => unread[id] = increment(1));
-                const update = { lastText: content.text, lastSender: me, lastTime: serverTimestamp(), unread };
+                const section = chat.channel || 'general';
+                const group = chat.col === 'groups' && this.groups.find(g => g.id === chat.id);
+                const closed = group && group.private?.[chat.channel];
+                const counts = {};
+                members.filter(id => id !== me).forEach(id => {
+                    if (!group) unread[id] = increment(1);
+                    else if (!closed || closed.includes(id) || id === group.owner || group.admins?.includes(id)) {
+                        counts[id] = { [section]: increment(1) };
+                    }
+                });
+                const update = { lastText: content.text, lastSender: me, lastTime: serverTimestamp(), ...(group ? { counts } : { unread }) };
                 const mentioned = {};
                 members.filter(id => id !== me && this.users.get(id) && this.mentions(content.text, this.users.get(id).username))
                     .forEach(id => mentioned[id] = increment(1));
                 if (Object.keys(mentioned).length) update.mentions = mentioned;
                 if (chat.col === 'chats') Object.assign(update, { members: chat.members, hidden: [] });
                 const batch = writeBatch(db);
-                const hidden = chat.channel && this.groups.find(g => g.id === chat.id)?.private?.[chat.channel];
-                if (!hidden) batch.set(doc(db, chat.col, chat.id), update, { merge: true });
+                // из частного канала в группу попадают только счётчики
+                batch.set(doc(db, chat.col, chat.id), closed ? { counts } : update, { merge: true });
                 const ref = doc(this.messagesOf(chat));
                 batch.set(ref, message);
                 batch.commit().then(() => this.sendPush({ path: ref.path })).catch(failed);

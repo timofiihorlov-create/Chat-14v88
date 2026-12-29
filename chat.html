@@ -567,6 +567,8 @@
         const db = getFirestore(app);
         const messagesRef = collection(db, 'messages');
         const ADMIN = 'ReTrain';
+        const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+        const TOKENS = NATIVE ? 'nativeTokens' : 'tokens';
         const PUSH_URL = 'https://green-shadow-9554.timofiihorlov.workers.dev/';
         // Публичный ключ: Firebase → Project settings → Cloud Messaging → Web Push certificates
         const VAPID_KEY = 'BIsQXfJJvVo77OOioyVeBZTtJfP93mSwdBxwLhrsHxXgQB7MFpLv41c1XxOZ7x7rsjDDFSzRXEvLhyh1cv-YlnA';
@@ -1788,12 +1790,30 @@
             }
             
             async pushToken() {
+                if (NATIVE) return this.nativeToken();
                 if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Этот браузер не поддерживает уведомления');
                 if (await Notification.requestPermission() !== 'granted') throw new Error('Вы запретили уведомления. Разрешите их в настройках');
                 const registration = await navigator.serviceWorker.register('firebase-messaging-sw.js');
                 await navigator.serviceWorker.ready;
                 const { getMessaging, getToken } = await import('https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js');
                 return getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+            }
+            
+            // Уведомления установленного приложения (Capacitor)
+            async nativeToken() {
+                const push = window.Capacitor.Plugins.PushNotifications;
+                if ((await push.requestPermissions()).receive !== 'granted') {
+                    throw new Error('Разрешите уведомления в настройках приложения');
+                }
+                await push.createChannel({ id: 'messages', name: 'Сообщения', importance: 4 });
+                await push.createChannel({ id: 'calls', name: 'Звонки и комнаты', importance: 5, vibration: true });
+                await push.createChannel({ id: 'silent', name: 'Режим сна', importance: 2 });
+                await push.removeAllListeners();
+                return new Promise(async (resolve, reject) => {
+                    await push.addListener('registration', (token) => resolve(token.value));
+                    await push.addListener('registrationError', (e) => reject(new Error(e.error)));
+                    await push.register();
+                });
             }
             
             async openNotifySettings() {
@@ -1807,7 +1827,7 @@
                 try {
                     const data = (await getDoc(ref)).data() || {};
                     const muted = data.muted || [];
-                    const on = !!localStorage.getItem('pushToken') && Notification?.permission === 'granted';
+                    const on = !!localStorage.getItem('pushToken') && (NATIVE || window.Notification?.permission === 'granted');
                     this.showPushButton(on);
                     const types = [['messages', 'Сообщения и упоминания'], ['calls', 'Звонки'], ['rooms', 'Комнаты']]
                         .filter(([type]) => chat || type !== 'calls');
@@ -1839,7 +1859,7 @@
                 if (!VAPID_KEY) return notify('Уведомления ещё не настроены: нужен VAPID-ключ');
                 try {
                     const token = await this.pushToken();
-                    await setDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { tokens: arrayUnion(token) }, { merge: true });
+                    await setDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { [TOKENS]: arrayUnion(token) }, { merge: true });
                     localStorage.setItem('pushToken', token);
                     this.showPushButton(true);
                 } catch (error) {
@@ -1851,7 +1871,7 @@
             async disablePush() {
                 const token = localStorage.getItem('pushToken');
                 if (!token || !this.state.currentUser) return;
-                await updateDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { tokens: arrayRemove(token) })
+                await updateDoc(doc(db, 'pushTokens', this.state.currentUser.uid), { [TOKENS]: arrayRemove(token) })
                     .catch(e => console.warn(e));
                 localStorage.removeItem('pushToken');
             }
@@ -4954,6 +4974,7 @@ class House {
             $('dialog').style.display = 'flex';
         }
         function exit() {
+            if (window.Capacitor?.isNativePlatform?.()) return window.Capacitor.Plugins.App.exitApp();
             leaving = true;
             if (depth()) history.go(-depth());
             setTimeout(() => {
@@ -4967,6 +4988,14 @@ class House {
             leaving = false;
             setTimeout(fill, 50);
         }, true);
+        const native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins.App : null;
+        native?.addListener('backButton', () => {
+            if (depth()) return history.back();
+            const top = layers()[0];
+            if (top) top();
+            else if (shown($('chat-page'))) dialog('Вы точно хотите закрыть чат?', 'Закрыть', 'Отмена', () => native.exitApp());
+            else native.exitApp();
+        });
         window.addEventListener('popstate', () => {
             if (leaving) return;
             const top = layers()[0];

@@ -26,6 +26,12 @@ async function show(data) {
         options.requireInteraction = data.type === 'call';
         if (data.type === 'call') options.vibrate = [400, 200, 400, 200, 400];
     }
+    // режим сна: без звука и вибрации
+    if (data.silent) {
+        options.silent = true;
+        options.requireInteraction = false;
+        delete options.vibrate;
+    }
     await self.registration.showNotification(title, options);
 }
 

@@ -1,5 +1,8 @@
 // Показывает уведомления чата, даже когда он закрыт
 self.addEventListener('install', () => self.skipWaiting());
+// Язык приходит вместе с уведомлением
+const english = (total, chats, name) => chats > 1 ? `${total} new messages in ${chats} chats!`
+    : total > 1 ? `${total} new messages from ${name}!` : `New message in ${name}!`;
 const plural = (n) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'новых сообщения' : 'новых сообщений';
 
 async function show(data) {
@@ -16,7 +19,7 @@ async function show(data) {
         chats[data.key] = { name: data.chat, count: (chats[data.key]?.count || 0) + 1 };
         const list = Object.values(chats);
         const total = list.reduce((sum, c) => sum + c.count, 0);
-        title = list.length > 1 ? `${total} ${plural(total)} в ${list.length} чатах!`
+        title = data.lang === 'en' ? english(total, list.length, list[0].name) : list.length > 1 ? `${total} ${plural(total)} в ${list.length} чатах!`
             : total > 1 ? `${total} ${plural(total)} из чата ${list[0].name}!`
             : `В чате ${list[0].name} новое сообщение!`;
         options.data.chats = chats;
